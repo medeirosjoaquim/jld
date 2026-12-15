@@ -22,6 +22,48 @@ Rust clone of [qmd](https://github.com/tobi/qmd) specialised for the JSONL workl
 described in [`JLD.SPEC.MD`](../qmd/JLD.SPEC.MD): new records keep arriving between
 searches.
 
+## Recover a past fix, decision or failure
+
+The same engine, pointed at your coding-agent sessions. Run `jld recall` from a project
+directory; it finds the session sources of that project (Claude Code, pi), asks once before
+reading anything, indexes **only visible messages, tool names and outcomes** — never tool
+inputs or outputs, images or hidden reasoning — and answers in milliseconds, grouped by
+session, with the exchange around each match one command away.
+
+```sh
+$ cd ~/work/shop
+$ jld recall "migration lock"                 # first run: shows what it found and asks to index
+Project   ~/work/shop
+2 matching sessions · checked just now · 1 malformed line skipped
+1  Dec 10 · pi · 3 matches · sessions/2026-12-10T09-30-00-000Z_s3.jsonl:2
+   You        The migration lock timed out again on the December migration. What finally fixed this last week?
+   Open       jld context jldref1.eyJ2Ijox… --before 2 --after 4
+2  Dec  3 · pi · 5 matches · sessions/2026-12-03T09-00-00-000Z_s1.jsonl:4
+   Assistant  I'll run the migration in smaller chunks so no batch holds the lock for the whole run.
+   Open       jld context jldref1.eyJ2Ijox… --before 2 --after 4
+
+$ jld context jldref1.eyJ2Ijox… --before 2 --after 4     # who said what, in order, around the hit
+      4  Dec 10 09:32  Assistant      I'll run the migration in smaller chunks so no batch holds the lock for the whole run.
+      5  Dec 10 09:36  Tool bash →    ✓ ok
+>     6  Dec 10 09:36  Assistant      Migration completed in 4 minutes with the chunked backfill and no lock timeout.
+      7  Dec 10 09:37  You            Great, ship it.
+
+$ jld recall 'migration -rollback' --role user --since 30d   # narrow: phrases, exclusions, role, time …
+$ jld recall --tool bash --failed --since 7d                 # … tool, failures
+$ jld project show                                           # coverage, exclusions, disk, freshness
+$ jld project forget                                         # revoke and delete every local copy
+```
+
+Every recall checks the sources first, so a turn appended a moment ago is already there
+(`--last-snapshot` skips the check for slow or offline sources and says so). Scope is strict:
+only records whose working directory is inside the project are indexed — another project with
+the same directory name, a symlink to a file outside the sources, or a sub-agent thread never
+leaks in, not even through `context`. Nothing is sent anywhere; there is no daemon, account or
+model. Try it without touching your own history: `jld demo`.
+
+See the [documentation](docs/DOCUMENTATION.md#session-recall-productspec-p0) for the commands,
+the guarantees and how the staging layer works.
+
 ## Results — JLD.SPEC.MD §6 gates
 
 Also measured on a real corpus — 105 coding-agent sessions, 277 MB, 22k records:
@@ -195,6 +237,9 @@ crates/jld-core     pure logic: schema (TOML), Unicode analyzer, JSONL record va
 crates/jld-engine   Tantivy 0.27 storage engine: framing, parallel ingestion pipeline,
                     payload blocks, manifests, updater (mutable + append-only + verify),
                     compaction, snapshot reader, XDG registry
+crates/jld-sessions format presets (Claude Code, pi) → one normalized, visible-text-only event model
+crates/jld-recall   the session product layer: approved projects and sources, crash-safe staging,
+                    refresh with disk budget, recall grouped by session, context, references
 crates/jld-cli      the `jld` binary (clap): commands, output formats, exit codes
 tools/corpus        jld-gen (deterministic §6 corpus, seed 42, planted terms with known
                     frequencies) and jld-ref (independent brute-force reference scanner)
@@ -259,7 +304,7 @@ without re-indexing a single document — IDs and filter results are unchanged.
 
 ## Correctness gates
 
-`cargo test --workspace` — 180 tests (plus two opt-in helpers: the randomized crash harness and a compaction fixture):
+`cargo test --workspace` — 242 tests (plus two opt-in helpers: the randomized crash harness and a compaction fixture):
 
 * unit tests for every core module;
 * engine end-to-end tests for every §5 fixture: the rare hit that passes a filter while
@@ -279,10 +324,18 @@ without re-indexing a single document — IDs and filter results are unchanged.
   re-implementation of the analyzer, `--where` grammar, pointer extraction and BM25)
   compare the complete eligible set, counts, top-K sets and ordering, plus the generator's
   own expected counts;
-* CLI tests for the §2 workflow, output formats, exit codes.
+* CLI tests for the §2 workflow, output formats, exit codes;
+* **session recall** acceptance tests (`PRODUCT.SPEC.MD` §4): scope isolation across projects
+  sharing a name, mixed-project files, symlinks and unknown projects — including through
+  `context`; excluded fields absent from search, snippets, context and persisted data;
+  five sessions surfacing when one holds a hundred matches; a phrase near the end of a
+  1 MiB message; references across compaction, appends and replacement; freshness with
+  appends, pending tails, deletions, unavailable roots and interrupted refreshes; the disk
+  budget; forgetting without touching originals.
 
 CI (`.github/workflows/ci.yml`): `cargo fmt --check`, `clippy -D warnings`, the whole
-suite including the differential test, on Linux and macOS; `.github/workflows/nightly.yml`
+suite including the differential test, on Linux (the `macos` job is disabled for now);
+`.github/workflows/nightly.yml`
 runs the fuzz targets, the randomized crash harness and ten differential repetitions.
 
 **Fuzzing** — [Six cargo-fuzz targets](fuzz/README.md) exercise records, pointers, IDs,
@@ -1133,6 +1186,33 @@ Ripgrep cannot scope a match to a nesting level; JLD's pointers can.
 All notable changes to JLD are recorded here following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+### Added
+
+- Session recall (`PRODUCT.SPEC.MD` §4, P0 preview): `jld recall QUERY` run from a project
+  directory discovers that project's Claude Code and pi sessions, asks once before reading
+  anything, and indexes only visible messages, tool names and outcomes — never tool inputs
+  or outputs, images or hidden reasoning — grouped by session with a match-centered excerpt
+  and a command to open the exchange. Filters: phrases, exclusions, `--role`, `--source`,
+  `--tool`, `--failed`, `--since`/`--until` (relative spans or local dates, shown in the
+  local zone); `--sort newest|oldest`, `--ungrouped`, `--limit`, `--last-snapshot`, `--json`.
+- `jld context REFERENCE --before N --after M`: the turns around a hit, following parent
+  links where the format records them and labelling file-order fallbacks and ambiguous
+  branches. References (`jldref1.…`) are strict: they resolve to the same event or report
+  that they expired (offering a same-id event as a candidate, never substituting it).
+- `jld project list|show|add|enable|disable|remove|forget`: explicit, noninteractive
+  approval with named sources, a hard disk budget and a date cutoff; per-source coverage
+  (recognized, excluded by kind, malformed, unrecognized, other-project, pending tails);
+  forget revokes approval and deletes every managed copy without touching originals.
+- `jld demo`: a synthetic, self-contained tour (two projects sharing a name, repeated
+  failures, an abandoned fix, a later successful fix, a malformed line, a symlink) that
+  needs no access to personal history.
+- New crates: `jld-sessions` (versioned format presets for Claude Code and pi producing one
+  normalized event model) and `jld-recall` (approved projects, crash-safe staging in front
+  of the unchanged engine, refresh with rollback on budget overrun, recall, context,
+  references). `Snapshot::count_matching` counts the records matching a text query with
+  exclusions honoured, reading no payload.
+- 45 tests for the above, including the spec's P0 acceptance criteria end to end.
 
 ## [0.1.0] - 2026-12-15
 

@@ -4,7 +4,7 @@
 >
 > Measured: 10M records / 9.5 GB indexed at 269 MiB/s; keyword lookup p95 0.006 ms; 0.1 %-selectivity term p95 0.20 ms; a 3-predicate query p95 4.1 ms; a fresh CLI process answers in ~16 ms — 600× faster than a JSON-aware scan and 10–17× faster than ripgrep, with typed semantics ripgrep cannot express.
 >
-> License: PolyForm Noncommercial 1.0.0 — free for personal, research, education, nonprofit and government use; commercial use requires a separate license from the author. Rust 1.88+, Linux and macOS.
+> License: PolyForm Noncommercial 1.0.0 — free for personal, research, education, nonprofit and government use; commercial use requires a separate license from the author. Rust 1.88+, Linux (the macOS CI and release builds are disabled for now).
 
 Status: v0.1.0. Repository: https://github.com/medeirosjoaquim/jld (private; may become public).
 
@@ -29,6 +29,18 @@ jld update -c logs --verify                        # re-hash everything, repair 
 jld compact -c logs                                # merge segments, reclaim dead payload blocks
 jld rebuild -c logs --schema logs.toml             # atomic schema change
 ```
+
+## Session recall (PRODUCT.SPEC P0): `jld recall`, `jld context`, `jld project`, `jld demo`
+
+Index your coding-agent sessions (Claude Code, pi) by project and recover a past fix, decision or failure, with the exchange to verify it.
+
+- `jld recall QUERY` from a project directory (`--project DIR` elsewhere): discovers the project's sessions in the known locations, asks once before reading, indexes only visible messages + tool names/outcomes (never tool inputs/outputs, images, hidden reasoning), checks sources on every run, groups matches by session (best event first; ties by time then id) with a match-centered excerpt, a reference and the `jld context` command. Filters: phrases, `-exclusions`, `--role user|assistant|tool`, `--source NAME`, `--tool NAME`, `--failed`, `--since 30d|12h|2w|90m|2026-12-01` (`--until`); `--sort relevance|newest|oldest`, `--ungrouped`, `-k N` (sessions, default 5), `--last-snapshot` (skip the check; labelled stale), `--json` (versioned report on stdout, diagnostics on stderr), `--yes` (approve noninteractively).
+- `jld context jldref1.… [--before N --after M] [--refresh] [--json]`: turns around a record, following parent links where recorded, labelling file-order fallbacks and ambiguous branches. References are strict: same event, or expired (with a same-id candidate offered, never substituted).
+- `jld project list|show|add|enable|disable|remove|forget`: explicit approval with named sources (`jld project add --project DIR --source DIR --format pi|claude-code --no-discover [--budget 2G] [--cutoff 2026-12-01] [--include-tool-output SRC]`), coverage and disk accounting, forget = revoke + delete every managed copy (originals untouched).
+- `jld demo [--dir DIR] [--append-turn]`: synthetic two-project tour; no personal history needed.
+- Guarantees: approval before reading; strict scope by canonical root and record working directory (same-basename projects, symlinks, foreign turns and sidechains never leak, not even via context); excluded fields absent from search, snippets, context and stored payloads; fresh results or an explicit stale label (never old results as current); hard disk budget with rollback; no telemetry.
+- Exit codes: 2 usage / unapproved project (noninteractive, with the copyable command), 3 never indexed, 4 failed refresh, 0 otherwise (including `no_matches`, stated with a next action).
+- Implementation: `crates/jld-sessions` (format presets → one normalized event model) and `crates/jld-recall` (approved projects, crash-safe staging in front of the unchanged engine, refresh, recall, context, references). Details: docs/DOCUMENTATION.md § "Session recall".
 
 ## Schema (TOML) — JSON Pointers, RFC 6901 with two extensions
 
@@ -97,7 +109,7 @@ boolean = ["/isError"]
 - [Real corpus: 105 coding-agent sessions, 277 MB](https://github.com/medeirosjoaquim/jld/blob/main/bench-results/real-sessions.md): 0.6 s to index, 1.7–2.3 ms per query
 - [Real corpus: 60 Claude Code sessions, 394 MB](https://github.com/medeirosjoaquim/jld/blob/main/bench-results/real-claude-sessions.md): ISO timestamps, time-window queries in ~2 ms
 - [Scale check, 30M records / 28.6 GB](https://github.com/medeirosjoaquim/jld/blob/main/bench-results/scale-30m.txt): 173 MiB/s at 967 MiB peak memory
-- Correctness: 193 tests incl. a differential test against an independent reference scanner, deterministic crash tests (`kill -9` at commit boundaries), a randomized SIGKILL harness, and six fuzz targets; CI on Linux and macOS, nightly fuzzing.
+- Correctness: 242 tests incl. a differential test against an independent reference scanner, deterministic crash tests (`kill -9` at commit boundaries), a randomized SIGKILL harness, and six fuzz targets; CI on Linux (the macOS job is disabled for now), nightly fuzzing.
 
 ## Library
 

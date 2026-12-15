@@ -4,6 +4,33 @@ All notable changes to JLD are recorded here following [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Added
+
+- Session recall (`PRODUCT.SPEC.MD` §4, P0 preview): `jld recall QUERY` run from a project
+  directory discovers that project's Claude Code and pi sessions, asks once before reading
+  anything, and indexes only visible messages, tool names and outcomes — never tool inputs
+  or outputs, images or hidden reasoning — grouped by session with a match-centered excerpt
+  and a command to open the exchange. Filters: phrases, exclusions, `--role`, `--source`,
+  `--tool`, `--failed`, `--since`/`--until` (relative spans or local dates, shown in the
+  local zone); `--sort newest|oldest`, `--ungrouped`, `--limit`, `--last-snapshot`, `--json`.
+- `jld context REFERENCE --before N --after M`: the turns around a hit, following parent
+  links where the format records them and labelling file-order fallbacks and ambiguous
+  branches. References (`jldref1.…`) are strict: they resolve to the same event or report
+  that they expired (offering a same-id event as a candidate, never substituting it).
+- `jld project list|show|add|enable|disable|remove|forget`: explicit, noninteractive
+  approval with named sources, a hard disk budget and a date cutoff; per-source coverage
+  (recognized, excluded by kind, malformed, unrecognized, other-project, pending tails);
+  forget revokes approval and deletes every managed copy without touching originals.
+- `jld demo`: a synthetic, self-contained tour (two projects sharing a name, repeated
+  failures, an abandoned fix, a later successful fix, a malformed line, a symlink) that
+  needs no access to personal history.
+- New crates: `jld-sessions` (versioned format presets for Claude Code and pi producing one
+  normalized event model) and `jld-recall` (approved projects, crash-safe staging in front
+  of the unchanged engine, refresh with rollback on budget overrun, recall, context,
+  references). `Snapshot::count_matching` counts the records matching a text query with
+  exclusions honoured, reading no payload.
+- 45 tests for the above, including the spec's P0 acceptance criteria end to end.
+
 ## [0.1.0] - 2026-12-15
 
 ### Added
