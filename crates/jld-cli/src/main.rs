@@ -3,6 +3,7 @@
 mod cmds;
 mod error;
 mod output;
+mod sessions;
 
 use std::io::{self, BufWriter, Write};
 use std::path::PathBuf;
@@ -68,6 +69,22 @@ enum Command {
     /// keep working meanwhile, but an update started before it finishes fails. Needs free disk
     /// space for a second copy of the index, and then of each payload file it rewrites.
     Compact(CompactArgs),
+    /// Recover a past fix, decision or failure from local coding sessions
+    ///
+    /// Indexes the approved session sources of a project (checking them for changes first),
+    /// then lists the sessions that match, best first, with a match-centered excerpt and a
+    /// command to open the surrounding conversation. Run it from the project directory.
+    Recall(RecallArgs),
+    /// Open the turns around a record: who said what, in order
+    ///
+    /// Accepts the `jldref1.…` reference printed by `recall` (strict: it either resolves to
+    /// the same event or reports that it expired) or a record ID with --project.
+    Context(ContextArgs),
+    /// Manage approved projects and their session sources
+    #[command(subcommand)]
+    Project(ProjectCommand),
+    /// Generate and index a synthetic demo (no access to personal sessions)
+    Demo(DemoArgs),
 }
 
 #[derive(Subcommand)]
@@ -242,6 +259,168 @@ struct CompactArgs {
     json: bool,
 }
 
+#[derive(Args)]
+struct ProjectTarget {
+    /// Project root (default: the current directory)
+    #[arg(short = 'p', long = "project", value_name = "DIR", global = true)]
+    project: Option<PathBuf>,
+}
+
+#[derive(Args)]
+struct RecallArgs {
+    #[command(flatten)]
+    target: ProjectTarget,
+    /// Terms are ANDed; double quotes mark phrases; -term excludes. One argument: quote it.
+    #[arg(allow_hyphen_values = true)]
+    query: Option<String>,
+    /// Restrict to an approved source by name (repeatable)
+    #[arg(long = "source", value_name = "NAME")]
+    sources: Vec<String>,
+    /// Only matching events with this role: user, assistant or tool
+    #[arg(long)]
+    role: Option<String>,
+    /// Only events of this tool (for example bash, edit, Bash)
+    #[arg(long)]
+    tool: Option<String>,
+    /// Only tool results that failed (events whose outcome is unknown are not matched)
+    #[arg(long)]
+    failed: bool,
+    /// Only events since: 30d, 12h, 2w, 90m, a local date (2026-12-01) or a full instant
+    #[arg(long)]
+    since: Option<String>,
+    /// Only events before (same forms as --since)
+    #[arg(long)]
+    until: Option<String>,
+    /// Order sessions by relevance (default), newest or oldest
+    #[arg(long, value_name = "MODE", default_value = "relevance")]
+    sort: SortMode,
+    /// List matching events instead of sessions
+    #[arg(long)]
+    ungrouped: bool,
+    /// Sessions (or events with --ungrouped) to return (1-1000)
+    #[arg(short = 'k', long = "limit", value_name = "N", default_value_t = jld_recall::DEFAULT_SESSIONS as u16,
+          value_parser = clap::value_parser!(u16).range(1..=jld_recall::MAX_RESULTS as i64))]
+    limit: u16,
+    /// Answer from the last snapshot without checking sources (labelled stale)
+    #[arg(long)]
+    last_snapshot: bool,
+    /// Print the versioned JSON report on stdout (progress and notices go to stderr)
+    #[arg(long)]
+    json: bool,
+    /// Approve a not-yet-approved project without prompting (with the sources found in known locations)
+    #[arg(long)]
+    yes: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+enum SortMode {
+    Relevance,
+    Newest,
+    Oldest,
+}
+
+#[derive(Args)]
+struct ContextArgs {
+    #[command(flatten)]
+    target: ProjectTarget,
+    /// A `jldref1.…` reference from `recall`, or a record ID (with --project)
+    #[arg(value_name = "REF|ID")]
+    reference: String,
+    /// Turns before the record (0-50)
+    #[arg(long, value_name = "N", default_value_t = jld_recall::context::DEFAULT_TURNS as u16,
+          value_parser = clap::value_parser!(u16).range(0..=jld_recall::context::MAX_TURNS as i64))]
+    before: u16,
+    /// Turns after the record (0-50)
+    #[arg(long, value_name = "N", default_value_t = jld_recall::context::DEFAULT_TURNS as u16,
+          value_parser = clap::value_parser!(u16).range(0..=jld_recall::context::MAX_TURNS as i64))]
+    after: u16,
+    /// Check sources for changes before opening (default: use the current snapshot)
+    #[arg(long)]
+    refresh: bool,
+    /// Print the versioned JSON report on stdout
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Args)]
+struct DemoArgs {
+    /// Where to put the demo (default: $XDG_CACHE_HOME/jld/demo)
+    #[arg(long)]
+    dir: Option<PathBuf>,
+    /// Append a new confirming turn to the demo's fixed session and search again
+    #[arg(long)]
+    append_turn: bool,
+    /// Approve the demo project without prompting
+    #[arg(long)]
+    yes: bool,
+    /// Print the recall report as JSON
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Subcommand)]
+enum ProjectCommand {
+    /// List approved projects with their sources and disk use
+    List,
+    /// Show a project's approval, sources, coverage and freshness
+    Show {
+        #[command(flatten)]
+        target: ProjectTarget,
+    },
+    /// Approve a project and its sources without a prompt (the copyable setup command)
+    Add {
+        #[command(flatten)]
+        target: ProjectTarget,
+        /// A directory of sessions to index (repeatable); without it, the known locations
+        #[arg(long = "source", value_name = "DIR", requires = "format")]
+        source: Vec<PathBuf>,
+        /// Format of the --source directory: pi or claude-code (repeatable, in step with --source)
+        #[arg(long = "format", value_name = "NAME", value_parser = ["pi", "claude-code"])]
+        format: Vec<String>,
+        /// Do not look for sources in the known locations (Claude Code, pi)
+        #[arg(long)]
+        no_discover: bool,
+        /// Hard budget for the project's cache directory, for example 2G or 500M
+        #[arg(long, value_name = "SIZE")]
+        budget: Option<String>,
+        /// Index only events from this date on (2026-12-01)
+        #[arg(long, value_name = "DATE")]
+        cutoff: Option<String>,
+        /// Keep tool output for these sources (repeatable); it is ranked below conversation
+        #[arg(long = "include-tool-output", value_name = "SOURCE")]
+        include_tool_output: Vec<String>,
+        /// Name sources by their directory name when a --source is given without a name
+        #[arg(long = "name", value_name = "NAME")]
+        name: Vec<String>,
+    },
+    /// Resume indexing a source
+    Enable {
+        source: String,
+        #[command(flatten)]
+        target: ProjectTarget,
+    },
+    /// Stop indexing a source (its data is kept; enable it again later)
+    Disable {
+        source: String,
+        #[command(flatten)]
+        target: ProjectTarget,
+    },
+    /// Remove a source and its staged copy; it is not re-added without a new approval
+    Remove {
+        source: String,
+        #[command(flatten)]
+        target: ProjectTarget,
+    },
+    /// Revoke approval and delete every local copy (source files are never touched)
+    Forget {
+        #[command(flatten)]
+        target: ProjectTarget,
+        /// Skip the confirmation prompt
+        #[arg(long)]
+        yes: bool,
+    },
+}
+
 fn run(command: Command, out: &mut dyn Write) -> error::Result {
     match command {
         Command::Collection(c) => match c {
@@ -264,6 +443,10 @@ fn run(command: Command, out: &mut dyn Write) -> error::Result {
         Command::Status(a) => cmds::status(&a, out),
         Command::Rebuild(a) => cmds::rebuild(&a, out),
         Command::Compact(a) => cmds::compact(&a, out),
+        Command::Recall(a) => sessions::recall(&a, out),
+        Command::Context(a) => sessions::context(&a, out),
+        Command::Project(c) => sessions::project(c, out),
+        Command::Demo(a) => sessions::demo(&a, out),
     }
 }
 

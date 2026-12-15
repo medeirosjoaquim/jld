@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::PathBuf;
 
+use jld_core::filter::{parse_filters, validate_filters};
 use jld_core::query::{QueryError, parse_query};
 use jld_engine::{Collection, PayloadMode, Registry, SearchRequest, UpdateOptions};
 
@@ -222,4 +223,20 @@ fn after_cursor_pages_a_filter_only_search() {
         )
         .unwrap_err();
     assert!(err.to_string().contains("--after"), "{err}");
+}
+
+#[test]
+fn count_matching_honours_exclusions_and_filters() {
+    let (_td, _root, coll) = setup();
+    let snapshot = coll.snapshot().unwrap();
+    let timeout = parse_query("timeout").unwrap();
+    assert_eq!(snapshot.count_matching(Some(&timeout), &[]).unwrap(), 2);
+    let excluded = parse_query("timeout -recovered").unwrap();
+    assert_eq!(snapshot.count_matching(Some(&excluded), &[]).unwrap(), 1);
+    let phrase = parse_query("\"upstream connection\" -\"connection refused\"").unwrap();
+    assert_eq!(snapshot.count_matching(Some(&phrase), &[]).unwrap(), 0);
+    let filters = parse_filters(["/service=\"api\""]).unwrap();
+    let typed = validate_filters(coll.schema(), &filters).unwrap();
+    assert_eq!(snapshot.count_matching(Some(&timeout), &typed).unwrap(), 1);
+    assert_eq!(snapshot.count_matching(None, &typed).unwrap(), 2);
 }

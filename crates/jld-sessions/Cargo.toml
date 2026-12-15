@@ -1,0 +1,20 @@
+[package]
+name = "jld-sessions"
+description = "Coding-session format presets for JLD: turn Claude Code and pi transcript lines into a normalized, visible-text-only event model"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords = ["jsonl", "claude-code", "pi", "sessions", "search"]
+categories = ["text-processing", "parsing"]
+exclude = ["tests/", "fixtures/", "benches/", "examples/"]
+
+[dependencies]
+jld-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

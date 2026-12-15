@@ -717,6 +717,29 @@ impl Snapshot {
         Ok(q.count(&searcher)? as u64)
     }
 
+    /// Number of records matching the text query (exclusions honoured) and every filter.
+    /// Reads no payload. With `k = 1` every matching document still passes through the
+    /// collector, which counts the candidates and the ones exclusions dropped.
+    pub fn count_matching(
+        &self,
+        query: Option<&TextQuery>,
+        filters: &[TypedFilter<'_>],
+    ) -> Result<u64> {
+        let Some(query) = query else {
+            return self.count(filters);
+        };
+        let req = SearchRequest {
+            query: Some(query),
+            filters,
+            k: 1,
+            payload: PayloadMode::None,
+            after: None,
+        };
+        let mut ex = Explain::default();
+        self.search(&req, Some(&mut ex))?;
+        Ok(ex.candidates.saturating_sub(ex.excluded_hits))
+    }
+
     /// Ranked search. The caller guarantees text or at least one filter, and `k >= 1`.
     pub fn search(
         &self,

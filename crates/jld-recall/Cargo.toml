@@ -1,0 +1,30 @@
+[package]
+name = "jld-recall"
+description = "Recover a past fix, decision or failure from local coding sessions: project scope, approved sources, visible-text staging, recall, context and references on top of the JLD engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords = ["jsonl", "sessions", "search", "cli", "assistant"]
+categories = ["text-processing", "command-line-utilities"]
+exclude = ["tests/", "fixtures/", "benches/", "examples/"]
+
+[dependencies]
+jld-core.workspace = true
+jld-engine.workspace = true
+jld-sessions.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+blake3.workspace = true
+toml.workspace = true
+uuid.workspace = true
+libc = "0.2"
+base64.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

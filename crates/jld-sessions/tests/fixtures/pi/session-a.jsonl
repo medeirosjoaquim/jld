@@ -1,0 +1,11 @@
+{"type":"session","id":"s-alpha","cwd":"/work/shop","timestamp":1797000000000,"version":3}
+{"type":"message","id":"m1","parentId":null,"timestamp":1797000001000,"message":{"role":"user","content":"Why did the migration lock time out?","timestamp":1797000001000}}
+{"type":"model_change","id":"mc","parentId":"m1","modelId":"glm-5","provider":"zai","timestamp":1797000001500}
+{"type":"message","id":"m2","parentId":"m1","timestamp":1797000002000,"message":{"role":"assistant","content":[{"type":"thinking","thinking":"PLANTED_THINKING about the lock"},{"type":"text","text":"The backfill held the lock across the entire batch."},{"type":"toolCall","id":"call1","name":"bash","arguments":{"command":"echo PLANTED_IN_INPUT"}}],"timestamp":1797000002000,"model":"glm-5","provider":"zai"}}
+{"type":"message","id":"m3","parentId":"m2","timestamp":1797000003000,"message":{"role":"toolResult","toolName":"bash","toolCallId":"call1","isError":true,"content":[{"type":"text","text":"error: PLANTED_IN_OUTPUT lock timeout"}],"timestamp":1797000003000}}
+{not json
+{"type":"message","id":"m4","parentId":"m3","timestamp":1797000004000,"message":{"role":"assistant","content":[{"type":"text","text":"I will split the batch into chunks of 1000."}],"timestamp":1797000004000,"model":"glm-5"}}
+{"type":"message","id":"m5","parentId":"m4","timestamp":1797000005000,"message":{"role":"toolResult","toolName":"edit","toolCallId":"call2","content":[{"type":"text","text":"Applied 1 edit"}]}}
+{"type":"message","id":"m6","parentId":"m5","timestamp":1797000006000,"message":{"role":"system","content":"PLANTED_SYSTEM_PROMPT"}}
+{"type":"message","id":"m7","parentId":"m6","timestamp":1797000007000,"message":{"role":"assistant","content":[{"type":"image","data":"PLANTED_IMAGE_DATA","mimeType":"image/png"}]}}
+{"type":"message","id":"m8","parentId":"m7","timestamp":1797000008000,"message":{"role":"assistant","content":[{"type":"text","text":"Done."}],"timestamp":1797000008000}}

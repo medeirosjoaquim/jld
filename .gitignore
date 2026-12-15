@@ -2,3 +2,4 @@
 **/*.jsonl
 **/*.ndjson
 /corpus
+!crates/jld-sessions/tests/fixtures/**/*.jsonl

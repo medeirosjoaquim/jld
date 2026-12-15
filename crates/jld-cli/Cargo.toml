@@ -20,7 +20,11 @@ path = "src/main.rs"
 [dependencies]
 jld-core.workspace = true
 jld-engine.workspace = true
+jld-sessions.workspace = true
+jld-recall.workspace = true
 clap.workspace = true
+serde.workspace = true
+libc = "0.2"
 serde_json.workspace = true
 toml.workspace = true
 
