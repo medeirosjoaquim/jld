@@ -1,0 +1,17 @@
+8 readers, 20s, 10000000 records initially. Re-pin every 100 timed operations. Check stable ID after each operation.
+update added one record in 2.661s, 10000001 live
+errors=0 stable ID checks=38729 readers observing the new snapshot=8/8
+Latency pooled over readers. Throughput is inverse mean service time. Process counters cannot be attributed to overlapping classes.
+unique keyword K=1 ids                      n= 2976 p50=   0.064 ms  p95=   0.151 ms  p99=   0.171 ms  mean=   0.072 ms  thr=  13914.4/s  rchar=n/a B  VmHWM=n/a KiB
+0.1% term K=10 ids                          n= 2977 p50=   0.398 ms  p95=   0.528 ms  p99=   0.857 ms  mean=   0.411 ms  thr=   2432.1/s  rchar=n/a B  VmHWM=n/a KiB
+10% term + billing + ~1% window K=10 jsonl  n= 2978 p50=   4.735 ms  p95=   5.599 ms  p99=   6.059 ms  mean=   4.816 ms  thr=    207.6/s  rchar=n/a B  VmHWM=n/a KiB
+range count /status>=500                    n= 2979 p50=   7.422 ms  p95=   9.249 ms  p99=   9.617 ms  mean=   7.262 ms  thr=    137.7/s  rchar=n/a B  VmHWM=n/a KiB
+service count                               n= 2980 p50=   0.006 ms  p95=   0.009 ms  p99=   0.068 ms  mean=   0.008 ms  thr= 131569.0/s  rchar=n/a B  VmHWM=n/a KiB
+missing term K=10 ids                       n= 2981 p50=   0.011 ms  p95=   0.068 ms  p99=   0.144 ms  mean=   0.020 ms  thr=  50549.9/s  rchar=n/a B  VmHWM=n/a KiB
+1% term K=10 ids                            n= 2982 p50=   2.038 ms  p95=   2.774 ms  p99=   3.084 ms  mean=   2.070 ms  thr=    483.2/s  rchar=n/a B  VmHWM=n/a KiB
+rare term K=10 ids                          n= 2982 p50=   0.019 ms  p95=   0.088 ms  p99=   0.201 ms  mean=   0.029 ms  thr=  34485.2/s  rchar=n/a B  VmHWM=n/a KiB
+1% phrase K=10 ids                          n= 2982 p50=   9.024 ms  p95=  11.134 ms  p99=  11.503 ms  mean=   9.285 ms  thr=    107.7/s  rchar=n/a B  VmHWM=n/a KiB
+random get                                  n= 2981 p50=   0.077 ms  p95=   0.097 ms  p99=   0.139 ms  mean=   0.078 ms  thr=  12849.2/s  rchar=n/a B  VmHWM=n/a KiB
+10% term K=10 ids                           n= 2981 p50=  12.351 ms  p95=  15.621 ms  p99=  16.090 ms  mean=  12.860 ms  thr=     77.8/s  rchar=n/a B  VmHWM=n/a KiB
+10% term K=100 jsonl                        n= 2975 p50=  12.776 ms  p95=  16.234 ms  p99=  17.254 ms  mean=  13.292 ms  thr=     75.2/s  rchar=n/a B  VmHWM=n/a KiB
+1% term + status K=10 jsonl                 n= 2975 p50=   2.792 ms  p95=   3.593 ms  p99=   3.993 ms  mean=   2.763 ms  thr=    362.0/s  rchar=n/a B  VmHWM=n/a KiB

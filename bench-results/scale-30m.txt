@@ -1,0 +1,14 @@
+# Scale check — 30M records, 300 files, 28.6 GiB source, seed 42 (final engine)
+commit: 06b7b26
+update 1: files 300 (300 added), records 30,000,000 live, 0 skipped lines, 170.35 s, 28.6 GiB read
+wall=170.41s maxrss=990924KB  (peak RSS 967 MiB, limit 1 GiB) → 173 MiB/s (target >= 75)
+segments: 30
+index bytes: 2,304,340,308 B (2.1 GiB)
+payload bytes: 15,143,615,104 B (14.1 GiB)
+
+Merge-protocol experiments on the same corpus (all superseded):
+  background LogMergePolicy during indexing, uncapped: 118.5 s but peak RSS 1.79 GiB (over budget)
+  capped 1.5M docs / 2 merge threads:                 154.5 s, peak RSS 1.64 GiB
+  capped 0.5M docs / 1 merge thread:                 190.9 s, peak RSS 1.64 GiB
+  single compact() of 9 segments (2.0 GiB) afterwards: 79 s, 2.4 GiB RSS, ~27 MB/s per merge thread
+Conclusion: merges stay after the commit in bounded groups; memory is the hard target.

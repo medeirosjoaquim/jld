@@ -1,0 +1,9 @@
+# Final build — 10M records, 100 files, 9.5 GiB source (engine f3a2a86): parallel ingestion, merges after the commit in bounded groups
+command: jld collection add bench <corpus> --schema logs.toml && /usr/bin/time jld update -c bench
+
+update 1: files 100 (100 added, 0 unchanged), records 10,000,000 live (+10,000,000), 0 skipped lines, 43.55 s, 9.5 GiB read
+wall=43.56s maxrss=887644KB
+live records: 10,000,000
+segments: 10
+index bytes: 755,569,598 B (720.6 MiB)
+payload bytes: 5,047,984,642 B (4.7 GiB)

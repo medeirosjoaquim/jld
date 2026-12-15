@@ -1,0 +1,59 @@
+build: 10000000 records in 1 files, 9765.6 MiB source in 39.74s → 245.8 MiB/s; skipped 0; index 5675.3 MiB (ratio 0.581); segments 11; bytes read 9765.6 MiB
+no-change update: 1 files unchanged, 0 bytes read, 0.009s
+build stats: {"build_s":39.736942597,"mib_s":245.756828829032,"peak_kib":878176,"update_ms":9.390616,"update_bytes":0,"index_bytes":5950936129,"payload_bytes":5047800294,"ratio":0.5811461063476563}
+warm: 10000000 records, 10240000000 source bytes, 1 files, 11 segments, 50 warmups then 300 runs per class
+unique keyword K=1 ids                      n=  300 p50=   0.003 ms  p95=   0.003 ms  p99=   0.003 ms  mean=   0.003 ms  thr= 375363.2/s  rchar=129 B  VmHWM=878176 KiB
+0.1% term K=10 ids                          n=  300 p50=   0.162 ms  p95=   0.168 ms  p99=   0.171 ms  mean=   0.162 ms  thr=   6177.9/s  rchar=129 B  VmHWM=878176 KiB
+10% term + billing + ~1% window K=10 jsonl  n=  300 p50=   6.866 ms  p95=   7.340 ms  p99=   7.437 ms  mean=   6.976 ms  thr=    143.4/s  rchar=129 B  VmHWM=878176 KiB
+range count /status>=500                    n=  300 p50=   3.977 ms  p95=   4.057 ms  p99=   4.084 ms  mean=   3.988 ms  thr=    250.7/s  rchar=129 B  VmHWM=878176 KiB
+service count                               n=  300 p50=   0.001 ms  p95=   0.001 ms  p99=   0.001 ms  mean=   0.001 ms  thr=1091953.4/s  rchar=129 B  VmHWM=878176 KiB
+missing term K=10 ids                       n=  300 p50=   0.002 ms  p95=   0.002 ms  p99=   0.003 ms  mean=   0.002 ms  thr= 412223.8/s  rchar=129 B  VmHWM=878176 KiB
+1% term K=10 ids                            n=  300 p50=   1.186 ms  p95=   1.328 ms  p99=   1.602 ms  mean=   1.207 ms  thr=    828.3/s  rchar=130 B  VmHWM=878176 KiB
+rare term K=10 ids                          n=  300 p50=   0.006 ms  p95=   0.006 ms  p99=   0.007 ms  mean=   0.006 ms  thr= 166773.7/s  rchar=130 B  VmHWM=878176 KiB
+1% phrase K=10 ids                          n=  300 p50=   8.283 ms  p95=   8.625 ms  p99=   8.849 ms  mean=   8.315 ms  thr=    120.3/s  rchar=130 B  VmHWM=878176 KiB
+random get                                  n=  300 p50=   0.048 ms  p95=   0.066 ms  p99=   0.074 ms  mean=   0.047 ms  thr=  21315.0/s  rchar=130 B  VmHWM=878176 KiB
+10% term K=10 ids                           n=  300 p50=  10.855 ms  p95=  11.079 ms  p99=  11.210 ms  mean=  10.869 ms  thr=     92.0/s  rchar=130 B  VmHWM=878176 KiB
+10% term K=100 jsonl                        n=  300 p50=  11.039 ms  p95=  11.261 ms  p99=  11.391 ms  mean=  11.061 ms  thr=     90.4/s  rchar=130 B  VmHWM=878176 KiB
+1% term + status K=10 jsonl                 n=  300 p50=   1.335 ms  p95=   1.843 ms  p99=   2.069 ms  mean=   1.413 ms  thr=    707.6/s  rchar=130 B  VmHWM=878176 KiB
+expected.json:
+{
+  "seed": 42,
+  "records": 10000000,
+  "files": 1,
+  "bytes": 10240000000,
+  "invalid_lines": 0,
+  "blank_lines": 0,
+  "planted": {
+    "needle_hundredth": 100000,
+    "needle_phrase": 100000,
+    "needle_rare": 10,
+    "needle_service_api": 30002,
+    "needle_tenth": 1000000,
+    "needle_thousandth": 10000,
+    "zzhundredth": 100000,
+    "zzphrasealpha": 100000,
+    "zzrare": 10,
+    "zzsvcapi": 30002,
+    "zztenth": 1000000,
+    "zzthousandth": 10000
+  },
+  "filters": {
+    "/service=\"api\"": 3000380,
+    "/status>=500": 2002022,
+    "/status>=500 AND /service=\"api\"": 601169,
+    "/status>=500 AND /service=\"api\" AND needle_hundredth": 6053,
+    "/status>=500 AND /service=\"api\" AND needle_rare": 0,
+    "/status>=500 AND /service=\"api\" AND needle_tenth": 60019,
+    "/trace=\"tr-000000000000\"": 1,
+    "/trace=\"tr-000000000001\"": 1,
+    "/ts>=1735689600 AND /ts<1735789600": 99999
+  },
+  "missing_terms": [
+    "needle_absent",
+    "zzz_not_there"
+  ],
+  "trace_samples": [
+    "tr-000000000000",
+    "tr-000000000001"
+  ]
+}

@@ -1,0 +1,29 @@
+Warm random get per independent collection, seed 42. Compression = source / payload (data + block index).
+
+block=65536 B  payload=504810405 B  compression=2.028x
+build: 1000000 records in 100 files, 976.6 MiB source in 6.12s → 159.7 MiB/s; skipped 0; index 558.1 MiB (ratio 0.572); segments 9; bytes read 976.6 MiB
+no-change update: 100 files unchanged, 0 bytes read, 0.056s
+build stats: {"build_s":6.115799853,"mib_s":159.6786231519601,"peak_kib":388868,"update_ms":55.707913,"update_bytes":0,"index_bytes":585234382,"payload_bytes":504810405,"ratio":0.571517951171875}
+warm: 1000000 records, 1024000000 source bytes, 100 files, 9 segments, 50 warmups then 1000 runs per class
+random get                                  n= 1000 p50=   0.027 ms  p95=   0.033 ms  p99=   0.035 ms  mean=   0.027 ms  thr=  36763.8/s  rchar=122 B  VmHWM=666520 KiB
+
+block=262144 B  payload=496883949 B  compression=2.061x
+build: 1000000 records in 100 files, 976.6 MiB source in 5.96s → 164.0 MiB/s; skipped 0; index 547.2 MiB (ratio 0.560); segments 9; bytes read 976.6 MiB
+no-change update: 100 files unchanged, 0 bytes read, 0.011s
+build stats: {"build_s":5.955968703,"mib_s":163.9636721912439,"peak_kib":385820,"update_ms":11.328448,"update_bytes":0,"index_bytes":573827765,"payload_bytes":496883949,"ratio":0.5603786767578125}
+warm: 1000000 records, 1024000000 source bytes, 100 files, 9 segments, 50 warmups then 1000 runs per class
+random get                                  n= 1000 p50=   0.060 ms  p95=   0.071 ms  p99=   0.137 ms  mean=   0.061 ms  thr=  16510.6/s  rchar=122 B  VmHWM=422664 KiB
+
+block=1048576 B  payload=494853327 B  compression=2.069x
+build: 1000000 records in 100 files, 976.6 MiB source in 5.86s → 166.5 MiB/s; skipped 0; index 548.6 MiB (ratio 0.562); segments 9; bytes read 976.6 MiB
+no-change update: 100 files unchanged, 0 bytes read, 0.072s
+build stats: {"build_s":5.864515884,"mib_s":166.5205652634225,"peak_kib":385464,"update_ms":71.576965,"update_bytes":0,"index_bytes":575301086,"payload_bytes":494853327,"ratio":0.561817466796875}
+warm: 1000000 records, 1024000000 source bytes, 100 files, 9 segments, 50 warmups then 1000 runs per class
+random get                                  n= 1000 p50=   0.219 ms  p95=   0.247 ms  p99=   0.265 ms  mean=   0.218 ms  thr=   4583.1/s  rchar=122 B  VmHWM=806884 KiB
+
+block=4194304 B  payload=494345912 B  compression=2.071x
+build: 1000000 records in 100 files, 976.6 MiB source in 6.37s → 153.3 MiB/s; skipped 0; index 548.4 MiB (ratio 0.562); segments 9; bytes read 976.6 MiB
+no-change update: 100 files unchanged, 0 bytes read, 0.090s
+build stats: {"build_s":6.368714527,"mib_s":153.33745858130217,"peak_kib":380948,"update_ms":89.87440500000001,"update_bytes":0,"index_bytes":575086760,"payload_bytes":494345912,"ratio":0.5616081640625}
+warm: 1000000 records, 1024000000 source bytes, 100 files, 9 segments, 50 warmups then 1000 runs per class
+random get                                  n= 1000 p50=   0.853 ms  p95=   0.974 ms  p99=   1.289 ms  mean=   0.867 ms  thr=   1153.4/s  rchar=122 B  VmHWM=930312 KiB

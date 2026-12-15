@@ -1,0 +1,35 @@
+[package]
+name = "jld-engine"
+description = "Snapshot-based JSON Lines search engine on Tantivy: the storage, update and query layer behind the JLD (JSON Lines Dex) command-line tool"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords = ["jsonl", "ndjson", "search", "full-text", "tantivy"]
+categories = ["text-processing", "database"]
+exclude = ["tests/", "fixtures/", "benches/", "examples/"]
+
+[dependencies]
+jld-core.workspace = true
+tantivy.workspace = true
+blake3.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+lz4_flex.workspace = true
+zstd.workspace = true
+thiserror.workspace = true
+memmap2.workspace = true
+uuid.workspace = true
+directories.workspace = true
+fs2 = "0.4"
+globset = "0.4"
+memchr = "0.1"
+
+[dev-dependencies]
+tempfile.workspace = true
+libc = "0.2"

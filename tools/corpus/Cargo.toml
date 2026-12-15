@@ -1,0 +1,31 @@
+[package]
+name = "jld-corpus"
+description = "Deterministic JSONL corpus generator and brute-force reference evaluator for JLD"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "jld-gen"
+path = "src/gen.rs"
+
+[[bin]]
+name = "jld-ref"
+path = "src/ref.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json = { workspace = true, features = ["unbounded_depth"] }
+clap.workspace = true
+rand.workspace = true
+rayon.workspace = true
+anyhow.workspace = true
+globset = "0.4"
+time.workspace = true
+toml.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+jld-engine.workspace = true
+jld-core.workspace = true

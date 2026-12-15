@@ -1,0 +1,26 @@
+[advisories]
+# Vulnerabilities are errors by default. CI lowers informational findings to warnings.
+db-path = "target/advisory-dbs"
+yanked = "warn"
+unmaintained = "all"
+unsound = "all"
+
+[licenses]
+# Unlicensed crates and licenses outside this list are denied by default.
+allow = [
+    "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause",
+    "Unicode-3.0", "CC0-1.0", "MIT-0", "Zlib",
+    # The project's own license (workspace crates); dependencies under this license
+    # would be unusual but are not a problem.
+    "PolyForm-Noncommercial-1.0.0",
+]
+
+# dirs-sys depends on this MPL-only release.
+[[licenses.exceptions]]
+crate = "option-ext@0.2.0"
+allow = ["MPL-2.0"]
+
+[bans]
+# Transitive duplicates (rand/getrandom, windows-*, memchr) come from dependencies we do not
+# control; surface them without failing the check.
+multiple-versions = "warn"

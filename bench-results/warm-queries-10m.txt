@@ -1,0 +1,14 @@
+warm: 10000000 records, 10240000000 source bytes, 100 files, 10 segments, 50 warmups then 1000 runs per class
+unique keyword K=1 ids                      n= 1000 p50=   0.005 ms  p95=   0.006 ms  p99=   0.007 ms  mean=   0.005 ms  thr= 195608.3/s  rchar=97 B  VmHWM=133032 KiB
+0.1% term K=10 ids                          n= 1000 p50=   0.189 ms  p95=   0.198 ms  p99=   0.213 ms  mean=   0.189 ms  thr=   5294.2/s  rchar=97 B  VmHWM=146840 KiB
+10% term + billing + ~1% window K=10 jsonl  n= 1000 p50=   3.979 ms  p95=   4.078 ms  p99=   4.287 ms  mean=   3.990 ms  thr=    250.6/s  rchar=97 B  VmHWM=177328 KiB
+range count /status>=500                    n= 1000 p50=   3.930 ms  p95=   3.971 ms  p99=   4.056 ms  mean=   3.935 ms  thr=    254.1/s  rchar=97 B  VmHWM=189124 KiB
+service count                               n= 1000 p50=   0.001 ms  p95=   0.001 ms  p99=   0.001 ms  mean=   0.001 ms  thr=1172964.1/s  rchar=97 B  VmHWM=189124 KiB
+missing term K=10 ids                       n= 1000 p50=   0.002 ms  p95=   0.002 ms  p99=   0.002 ms  mean=   0.002 ms  thr= 462864.2/s  rchar=98 B  VmHWM=190404 KiB
+1% term K=10 ids                            n= 1000 p50=   1.324 ms  p95=   1.598 ms  p99=   2.196 ms  mean=   1.366 ms  thr=    731.9/s  rchar=99 B  VmHWM=190660 KiB
+rare term K=10 ids                          n= 1000 p50=   0.006 ms  p95=   0.006 ms  p99=   0.006 ms  mean=   0.006 ms  thr= 179732.1/s  rchar=99 B  VmHWM=191108 KiB
+1% phrase K=10 ids                          n= 1000 p50=   8.319 ms  p95=   8.575 ms  p99=   8.850 ms  mean=   8.347 ms  thr=    119.8/s  rchar=99 B  VmHWM=221412 KiB
+random get                                  n= 1000 p50=   0.035 ms  p95=   0.060 ms  p99=   0.068 ms  mean=   0.039 ms  thr=  25618.4/s  rchar=100 B  VmHWM=632828 KiB
+10% term K=10 ids                           n= 1000 p50=  11.358 ms  p95=  11.675 ms  p99=  11.854 ms  mean=  11.396 ms  thr=     87.8/s  rchar=100 B  VmHWM=632828 KiB
+10% term K=100 jsonl                        n= 1000 p50=  11.549 ms  p95=  11.905 ms  p99=  12.025 ms  mean=  11.579 ms  thr=     86.4/s  rchar=100 B  VmHWM=634784 KiB
+1% term + status K=10 jsonl                 n= 1000 p50=   1.336 ms  p95=   1.798 ms  p99=   1.964 ms  mean=   1.411 ms  thr=    708.7/s  rchar=100 B  VmHWM=640416 KiB

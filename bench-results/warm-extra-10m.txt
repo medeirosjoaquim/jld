@@ -1,0 +1,4 @@
+warm: 10000000 records, 10240000000 source bytes, 100 files, 30 segments, 50 warmups then 1000 runs per class
+10% term + billing + ~1% window K=10 jsonl  n= 1000 p50=   4.203 ms  p95=   5.492 ms  p99=   5.760 ms  mean=   4.353 ms  thr=    229.7/s  rchar=100 B  VmHWM=164092 KiB
+random get                                  n= 1000 p50=   0.074 ms  p95=   0.089 ms  p99=   0.101 ms  mean=   0.075 ms  thr=  13366.7/s  rchar=100 B  VmHWM=394980 KiB
+10% term K=10 ids                           n= 1000 p50=  10.538 ms  p95=  11.565 ms  p99=  11.781 ms  mean=  10.659 ms  thr=     93.8/s  rchar=100 B  VmHWM=395804 KiB

@@ -1,0 +1,40 @@
+== corpus ==
+wrote 10000000 records, 100 files, 10240000000 bytes in 21.492 s
+== build ==
+# Final build — 10M records, 100 files, 9.5 GiB source (engine f3a2a86): parallel ingestion, merges after the commit in bounded groups
+command: jld collection add bench <corpus> --schema logs.toml && /usr/bin/time jld update -c bench
+
+update 1: files 100 (100 added, 0 unchanged), records 10,000,000 live (+10,000,000), 0 skipped lines, 43.55 s, 9.5 GiB read
+wall=43.56s maxrss=887644KB
+live records: 10,000,000
+segments: 10
+index bytes: 755,569,598 B (720.6 MiB)
+payload bytes: 5,047,984,642 B (4.7 GiB)
+== warm ==
+10% term K=10 ids                           n= 1000 p50=  11.358 ms  p95=  11.675 ms  p99=  11.854 ms  mean=  11.396 ms  thr=     87.8/s  rchar=100 B  VmHWM=632828 KiB
+10% term K=100 jsonl                        n= 1000 p50=  11.549 ms  p95=  11.905 ms  p99=  12.025 ms  mean=  11.579 ms  thr=     86.4/s  rchar=100 B  VmHWM=634784 KiB
+1% term + status K=10 jsonl                 n= 1000 p50=   1.336 ms  p95=   1.798 ms  p99=   1.964 ms  mean=   1.411 ms  thr=    708.7/s  rchar=100 B  VmHWM=640416 KiB
+== cli ==
+== concurrent ==
+errors=0 stable ID checks=38729 readers observing the new snapshot=8/8
+== cold ==
+# COLD approximation, 30 fresh processes per class through stdout drain and exit.
+# dropcache uses POSIX_FADV_DONTNEED on the generation before each sample.
+# Advisory eviction of clean pages approximates a dedicated cold host. Executables stay warm.
+== compare ==
+# Warm CLI comparison · 10M lines in 100 files
+
+Median milliseconds through exit with stdout drained, one warmup then five runs per command.
+Each savings column gives **ms saved / repeated queries to pay back the index build**,
+rounded up from 51 s ÷ (baseline seconds − JLD seconds) for positive savings.
+The [published build](build-10m.txt) costs 5.5 GiB of index and payload storage.
+== matrix (1 / 100 / 10000 files + 8 KiB payloads) ==
+wrote 10000000 records, 100 files, 10240000000 bytes in 22.012 s
+wrote 10000000 records, 1 files, 10240000000 bytes in 32.767 s
+wrote 10000000 records, 10000 files, 10240000000 bytes in 20.445 s
+wrote 1000000 records, 100 files, 8192000000 bytes in 5.233 s
+== blocksize ==
+Usage: bench blocksize --scratch <SCRATCH>
+
+For more information, try '--help'.
+== done ==

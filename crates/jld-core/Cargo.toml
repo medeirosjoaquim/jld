@@ -1,0 +1,23 @@
+[package]
+name = "jld-core"
+description = "Pure building blocks of JLD (JSON Lines Dex): schema, analyzer, JSONL record validation, IDs, filters and query parsing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords = ["jsonl", "ndjson", "search", "full-text", "unicode"]
+categories = ["text-processing", "parsing"]
+exclude = ["tests/", "fixtures/", "benches/", "examples/"]
+
+[dependencies]
+serde.workspace = true
+# `unbounded_depth`: the built-in recursion limit rejects the 128th level, which the spec allows.
+serde_json = { workspace = true, features = ["unbounded_depth"] }
+toml.workspace = true
+thiserror.workspace = true
+blake3.workspace = true
+base64.workspace = true

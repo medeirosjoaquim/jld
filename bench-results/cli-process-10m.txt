@@ -1,0 +1,8 @@
+# fresh CLI process, warm OS cache, wall clock through last output byte
+unique keyword lookup --ids                                p50=   3.96 ms  p95=   4.58 ms  p99=   5.04 ms  (n=60)
+0.1% term K=10 --ids                                       p50=   4.81 ms  p95=   5.58 ms  p99=   5.75 ms  (n=60)
+mixed (10% term AND svc AND window) --jsonl                p50=  15.83 ms  p95=  16.15 ms  p99=  16.29 ms  (n=60)
+count /status>=500                                         p50=   9.28 ms  p95=  10.49 ms  p99=  10.56 ms  (n=60)
+get by id (raw record)                                     p50=   3.88 ms  p95=   4.18 ms  p99=   4.51 ms  (n=60)
+status                                                     p50=  73.42 ms  p95=  78.87 ms  p99=  79.35 ms  (n=60)
+no-change update (100 trusted files)                       p50=  10.55 ms  p95=  12.42 ms  p99=  13.75 ms  (n=60)

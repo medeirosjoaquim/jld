@@ -1,0 +1,47 @@
+build: 1000000 records in 100 files, 7812.5 MiB source in 16.21s → 482.0 MiB/s; skipped 0; index 7373.0 MiB (ratio 0.944); segments 12; bytes read 7812.5 MiB
+no-change update: 100 files unchanged, 0 bytes read, 0.024s
+build stats: {"build_s":16.207033427,"mib_s":482.0438012415534,"peak_kib":433444,"update_ms":24.45584,"update_bytes":0,"index_bytes":7731182861,"payload_bytes":7647981678,"ratio":0.9437479078369141}
+warm: 1000000 records, 8192000000 source bytes, 100 files, 12 segments, 50 warmups then 1000 runs per class
+8 KiB payloads K=10 jsonl                   n= 1000 p50=   0.055 ms  p95=   0.061 ms  p99=   0.063 ms  mean=   0.053 ms  thr=  18733.9/s  rchar=132 B  VmHWM=433444 KiB
+expected.json:
+{
+  "seed": 42,
+  "records": 1000000,
+  "files": 100,
+  "bytes": 8192000000,
+  "invalid_lines": 0,
+  "blank_lines": 0,
+  "planted": {
+    "needle_hundredth": 10000,
+    "needle_phrase": 10000,
+    "needle_rare": 10,
+    "needle_service_api": 2978,
+    "needle_tenth": 100000,
+    "needle_thousandth": 1000,
+    "zzhundredth": 10000,
+    "zzphrasealpha": 10000,
+    "zzrare": 10,
+    "zzsvcapi": 2978,
+    "zztenth": 100000,
+    "zzthousandth": 1000
+  },
+  "filters": {
+    "/service=\"api\"": 300200,
+    "/status>=500": 199920,
+    "/status>=500 AND /service=\"api\"": 60176,
+    "/status>=500 AND /service=\"api\" AND needle_hundredth": 605,
+    "/status>=500 AND /service=\"api\" AND needle_rare": 2,
+    "/status>=500 AND /service=\"api\" AND needle_tenth": 6006,
+    "/trace=\"tr-000000000000\"": 1,
+    "/trace=\"tr-000000000001\"": 1,
+    "/ts>=1735689600 AND /ts<1735693600": 9999
+  },
+  "missing_terms": [
+    "needle_absent",
+    "zzz_not_there"
+  ],
+  "trace_samples": [
+    "tr-000000000000",
+    "tr-000000000001"
+  ]
+}

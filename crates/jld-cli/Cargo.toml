@@ -1,0 +1,29 @@
+[package]
+name = "jld-cli"
+description = "JLD (JSON Lines Dex): index a directory of JSON Lines files once, then search it in milliseconds — ranked text, phrases, exclusions and typed filters, offline, no daemon"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords = ["jsonl", "ndjson", "search", "full-text", "cli"]
+categories = ["text-processing", "command-line-utilities"]
+exclude = ["tests/", "fixtures/", "benches/", "examples/"]
+
+[[bin]]
+name = "jld"
+path = "src/main.rs"
+
+[dependencies]
+jld-core.workspace = true
+jld-engine.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+rand.workspace = true

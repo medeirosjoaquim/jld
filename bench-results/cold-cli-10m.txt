@@ -1,0 +1,21 @@
+# COLD approximation, 30 fresh processes per class through stdout drain and exit.
+# dropcache uses POSIX_FADV_DONTNEED on the generation before each sample.
+# Advisory eviction of clean pages approximates a dedicated cold host. Executables stay warm.
+# Paired warm controls run immediately afterwards and are reported separately.
+COLD unique keyword --ids     p50=   25.84 ms  p95=   27.91 ms  p99=   33.23 ms
+WARM control unique keyword --ids p50=    4.11 ms
+COLD 0.1% term K=10 --ids     p50=   37.65 ms  p95=   39.96 ms  p99=   40.26 ms
+WARM control 0.1% term K=10 --ids p50=    5.42 ms
+COLD original mixed (0 hits)  p50=   44.94 ms  p95=   47.53 ms  p99=   48.32 ms
+WARM control original mixed (0 hits) p50=   15.14 ms
+COLD mixed K=10 --jsonl       p50=   82.33 ms  p95=   86.46 ms  p99=   86.85 ms
+WARM control mixed K=10 --jsonl p50=   12.05 ms
+COLD count /status>=500       p50=   30.99 ms  p95=   33.09 ms  p99=   33.09 ms
+WARM control count /status>=500 p50=    8.80 ms
+COLD random get               p50=   22.69 ms  p95=   24.18 ms  p99=   24.80 ms
+WARM control random get       p50=    4.09 ms
+COLD status                   p50=   94.56 ms  p95=   99.10 ms  p99=   99.99 ms
+WARM control status           p50=   74.80 ms
+COLD no-change update         p50=   10.67 ms  p95=   11.69 ms  p99=   15.56 ms
+WARM control no-change update p50=   10.40 ms
+# Last eviction: 5802940215 bytes advised for eviction
