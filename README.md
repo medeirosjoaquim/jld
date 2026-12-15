@@ -72,6 +72,10 @@ of its dependencies are unaffected (permissive; `cargo deny check licenses` pass
 
 ## Installing
 
+**For AI agents:** [`llms.txt`](llms.txt) is a one-read brief of the CLI, schema, query
+and filter grammar; [`llms-full.txt`](llms-full.txt) appends this README, the Cookbook and
+the CHANGELOG for a single-pass deep dive (regenerate with `scripts/llms-full.sh`).
+
 Download the archive for your platform and `SHA256SUMS` from the
 [GitHub releases](https://github.com/medeirosjoaquim/jld/releases) page when available.
 From the download directory, run `shasum -a 256 --check --ignore-missing SHA256SUMS`

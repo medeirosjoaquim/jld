@@ -1,0 +1,110 @@
+# JLD — JSON Lines Dex
+
+> JLD ("JSON Lines Dex") is a command-line tool and Rust library that indexes a directory of JSON Lines (`.jsonl` / `.ndjson`) files once and then searches it in milliseconds instead of scanning: ranked full text, exact phrases, `-exclusions`, and typed filters (`/status>=500`, `/service="api"`) over millions of log lines, events or LLM conversation turns. Offline, no daemon, one binary. "The index at the back of your logs."
+>
+> Measured: 10M records / 9.5 GB indexed at 269 MiB/s; keyword lookup p95 0.006 ms; 0.1 %-selectivity term p95 0.20 ms; a 3-predicate query p95 4.1 ms; a fresh CLI process answers in ~16 ms — 600× faster than a JSON-aware scan and 10–17× faster than ripgrep, with typed semantics ripgrep cannot express.
+>
+> License: PolyForm Noncommercial 1.0.0 — free for personal, research, education, nonprofit and government use; commercial use requires a separate license from the author. Rust 1.88+, Linux and macOS.
+
+Status: v0.1.0. Repository: https://github.com/medeirosjoaquim/jld (private; may become public).
+
+## Install
+
+- Build from source: `cargo build --release` → `target/release/jld`; or `cargo install --locked --path crates/jld-cli`. Needs a C compiler (bundled zstd).
+- Nix: `nix build` (flake provided; unvalidated on this machine).
+
+## Quick start
+
+```sh
+jld collection add logs ./logs --schema logs.toml   # one-time: validate schema, create empty index
+jld update -c logs                                 # index new/changed files; safe to re-run (cron)
+jld search -c logs 'timeout' --where '/service="api"' --where '/status>=500' --jsonl
+jld search -c logs '"upstream timeout" -recovered' --ids -k 10
+jld count -c logs --where '/status>=500'
+jld collection metadata logs                       # fields, types, top values → write filters
+jld status -c logs
+jld get -c logs "$ID"                              # or: jld get -c logs app.jsonl:42
+jld multi-get -c logs 'app.jsonl:1:100' '2024/*.jsonl:7' --raw
+jld update -c logs --verify                        # re-hash everything, repair hidden edits
+jld compact -c logs                                # merge segments, reclaim dead payload blocks
+jld rebuild -c logs --schema logs.toml             # atomic schema change
+```
+
+## Schema (TOML) — JSON Pointers, RFC 6901 with two extensions
+
+```toml
+include = ["**/*.jsonl", "**/*.ndjson"]
+mode = "mutable"                       # or "append-only" for files a producer only appends to
+text = [{ path = "/message", boost = 2.0 }]
+keyword = ["/service", "/trace", "/level", "/req/path"]
+integer = ["/ts", "/status", "/latency_ms"]
+datetime = ["/timestamp"]              # ISO-8601 strings OR epoch integers → epoch ms, range-filterable
+boolean = ["/isError"]
+# payload_codec = "lz4" | "zstd"      # storage knobs, not part of the schema fingerprint
+# payload_block_bytes = 65536
+```
+
+- Pointer rules: `/a/b` for nesting; `~1` for a key containing `/`, `~0` for `~`; `*` matches every element of an array or object at that position (`/message/content/*/text` = the text of every content part — the shape of LLM transcripts).
+- With no schema, every string value becomes searchable text (no typed filters). Filters need a declaration.
+- Field types are strict: `"500"` (string) never matches an integer field; a mistyped value is skipped for that field only (counted, reported) and the record is still indexed.
+- Blank and whitespace-only lines are ignored; invalid lines are skipped and reported (path, line, offset, reason) — the update still succeeds with exit code 5.
+
+## Query syntax (text)
+
+- Words are ANDed across all text fields: `timeout error`.
+- `"a b"` is an exact phrase; a word with separators inside (`multi-agent`, `2026.4.10`) is matched as the phrase its parts form.
+- `-term` and `-"a b"` exclude (AND NOT). A query of only exclusions is a usage error. Quote the whole query in a shell: `'merge -tantivy'`.
+- Lowercased Unicode-alphanumeric tokens; no stemming, no stop words. Case-insensitive.
+
+## Filters (`--where EXPR`, repeatable, ANDed, never change ranking)
+
+- `=` on keyword, integer, boolean and datetime fields; `<` `<=` `>` `>=` on integer and datetime fields.
+- Values: JSON-quoted strings (`"/req/path=\"/v1/users\""`), integers, `true`/`false`, bare timestamps (`/timestamp>=2026-12-14`, `/timestamp<"2026-12-14T23:00:00Z"`).
+- JSON-quoted pointer for keys containing operator characters: `"/a>=b"=5`.
+- Integer ranges pick term-dictionary enumeration (few distinct values) or a column scan (many); datetime literals accept ISO-8601 and epoch-ms interchangeably.
+- Always quote the whole `--where` argument in a shell: `--where '/service="api"'`.
+
+## Output modes and limits
+
+- Default: `path:line  score  preview` (preview ≤ 240 chars, control characters escaped).
+- `--ids` (opaque record IDs, no payload read), `--raw` (original bytes), `--jsonl` (`{"id","path","line","offset","score","record"}` with the raw record embedded verbatim), `--explain` (plan + timings on stderr).
+- `-k N`: 1–1000 results (default 10). For more, page a filter-only search with `--after PATH:LINE` (the last hit of the previous page).
+- IDs are stable across appends and compaction; replacing a file invalidates the IDs of its old records.
+
+## Exit codes
+
+0 success (including empty results) · 2 usage/schema error · 3 collection/snapshot unavailable or `get` target missing · 4 I/O, corruption, failed ingestion, collection locked, `--strict` rejection · 5 update succeeded but skipped invalid lines.
+
+## Operational model
+
+- One writer per collection (update/compact/rebuild); searches never block. Updates are atomic: a reader sees the complete old or new snapshot, even if the writer is killed mid-way.
+- Mutable mode trusts size + mtime on unchanged files (zero source bytes read on a no-op update) and re-indexes changed files whole. Append-only mode resumes from a byte checkpoint and reads only new bytes. `--verify` re-hashes; `--strict` refuses invalid records.
+- Data under `$XDG_CACHE_HOME/jld/<uuid>/`, definitions under `$XDG_CONFIG_HOME/jld/` (honoured on every platform).
+- Record IDs never touch the filesystem on decode; searches never read source files.
+
+## Documentation
+
+- [README](https://github.com/medeirosjoaquim/jld/blob/main/README.md): overview, architecture, results vs. the spec's targets
+- [Cookbook](https://github.com/medeirosjoaquim/jld/blob/main/docs/COOKBOOK.md): 14 verified recipes — schemas, every filter operator, append-only logs, storage tuning, jq pipelines for agents, troubleshooting, indexing your own coding-agent sessions (pi and Claude Code)
+- [CHANGELOG](https://github.com/medeirosjoaquim/jld/blob/main/CHANGELOG.md)
+- [CONTRIBUTING](https://github.com/medeirosjoaquim/jld/blob/main/CONTRIBUTING.md): checks, the differential-test rule, contribution licensing
+- [LICENSE](https://github.com/medeirosjoaquim/jld/blob/main/LICENSE): PolyForm Noncommercial 1.0.0
+
+## Benchmarks and correctness
+
+- [Benchmark index](https://github.com/medeirosjoaquim/jld/blob/main/bench-results/README.md): how every number was produced; `scripts/final-bench.sh` re-runs the matrix
+- [Spec benchmark matrix, 10M records](https://github.com/medeirosjoaquim/jld/blob/main/bench-results/matrix-10m.md): 1 / 100 / 10,000 files, cold cache, 8 concurrent readers, block sizes, comparison with `rg -F` and a streaming scanner
+- [Real corpus: 105 coding-agent sessions, 277 MB](https://github.com/medeirosjoaquim/jld/blob/main/bench-results/real-sessions.md): 0.6 s to index, 1.7–2.3 ms per query
+- [Real corpus: 60 Claude Code sessions, 394 MB](https://github.com/medeirosjoaquim/jld/blob/main/bench-results/real-claude-sessions.md): ISO timestamps, time-window queries in ~2 ms
+- [Scale check, 30M records / 28.6 GB](https://github.com/medeirosjoaquim/jld/blob/main/bench-results/scale-30m.txt): 173 MiB/s at 967 MiB peak memory
+- Correctness: 193 tests incl. a differential test against an independent reference scanner, deterministic crash tests (`kill -9` at commit boundaries), a randomized SIGKILL harness, and six fuzz targets; CI on Linux and macOS, nightly fuzzing.
+
+## Library
+
+Rust crates: `jld-core` (schema, analyzer, record validation, IDs, filter/query parsing — no I/O), `jld-engine` (Tantivy storage, updates, snapshot reader), `jld-cli` (the binary). Entry points: `jld_engine::Registry::new()?.open(name)?.update(root, &UpdateOptions::default())`, `collection.snapshot()?.search(&SearchRequest { query, filters, k, payload, after }, None)`, `snapshot.count(&filters)`, `snapshot.get(id)`.
+
+## Optional
+
+- [Fuzzing](https://github.com/medeirosjoaquim/jld/blob/main/fuzz/README.md): cargo-fuzz targets and seeds
+- [Release process](https://github.com/medeirosjoaquim/jld/blob/main/README.md#releasing): tag-driven binaries, checksums, dependency policy
+- `llms-full.txt` (next to this file): README + Cookbook + CHANGELOG concatenated for a single-read deep dive
