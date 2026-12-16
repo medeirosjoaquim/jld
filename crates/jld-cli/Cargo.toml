@@ -22,6 +22,7 @@ jld-core.workspace = true
 jld-engine.workspace = true
 jld-sessions.workspace = true
 jld-recall.workspace = true
+jld-convert.workspace = true
 clap.workspace = true
 serde.workspace = true
 libc = "0.2"

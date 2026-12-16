@@ -636,6 +636,7 @@ name = "jld-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "jld-convert",
  "jld-core",
  "jld-engine",
  "jld-recall",
@@ -646,6 +647,19 @@ dependencies = [
  "serde_json",
  "tempfile",
  "toml",
+]
+
+[[package]]
+name = "jld-convert"
+version = "0.1.0"
+dependencies = [
+ "jld-core",
+ "jld-sessions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "uuid",
 ]
 
 [[package]]

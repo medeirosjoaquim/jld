@@ -1,6 +1,7 @@
 //! `jld`: fast local search over JSON Lines files.
 
 mod cmds;
+mod convert;
 mod error;
 mod output;
 mod sessions;
@@ -85,6 +86,17 @@ enum Command {
     Project(ProjectCommand),
     /// Generate and index a synthetic demo (no access to personal sessions)
     Demo(DemoArgs),
+    /// Find an LLM session in one directory and rewrite it to match another directory's schema
+    ///
+    /// Point --source at a directory of sessions and --dest at the destination directory.
+    /// The converter samples the JSONL files in each directory, infers the source and target
+    /// schemas and layouts (Claude Code, pi, Codex, or a generic JSONL schema), finds a session
+    /// by path, id/prefix or text query, adapts the conversation to the target schema, checks
+    /// it, and copies it into the destination layout. With no directories, defaults to Codex
+    /// → Claude Code in their standard locations. Existing target files are never overwritten
+    /// without --force.
+    #[command(verbatim_doc_comment)]
+    Convert(ConvertArgs),
 }
 
 #[derive(Subcommand)]
@@ -343,6 +355,63 @@ struct ContextArgs {
 }
 
 #[derive(Args)]
+struct ConvertArgs {
+    /// Path, session id/prefix, or text query (title, prompt, visible messages)
+    #[arg(value_name = "SESSION")]
+    query: Option<String>,
+    /// Directory of LLM sessions to search (schema inferred from its files)
+    #[arg(
+        long = "source",
+        alias = "from-dir",
+        alias = "source-dir",
+        value_name = "DIR"
+    )]
+    source: Option<PathBuf>,
+    /// Destination directory of LLM sessions (schema/layout inferred from its files)
+    #[arg(
+        long = "dest",
+        alias = "to-dir",
+        alias = "destination",
+        alias = "dest-dir",
+        value_name = "DIR"
+    )]
+    dest: Option<PathBuf>,
+    /// Explicit source format override: codex, claude-code or pi (default: infer)
+    #[arg(long, value_name = "FORMAT")]
+    from: Option<String>,
+    /// Explicit target format override: codex, claude-code or pi (default: infer)
+    #[arg(long, value_name = "FORMAT")]
+    to: Option<String>,
+    /// Legacy alias for --dest; assumes claude-code when --to is omitted
+    #[arg(long, value_name = "DIR")]
+    out: Option<PathBuf>,
+    /// Filter source sessions by project directory and use as fallback working directory
+    #[arg(short = 'p', long = "project", value_name = "DIR")]
+    project: Option<PathBuf>,
+    /// Pick the newest matching session instead of requiring a clear best match
+    #[arg(long)]
+    latest: bool,
+    /// List matching source sessions without converting
+    #[arg(long)]
+    list: bool,
+    /// Target session id (a UUID; default: a new UUID)
+    #[arg(long, value_name = "UUID")]
+    session_id: Option<String>,
+    /// Print the converted JSONL on stdout instead of writing a file
+    #[arg(long, conflicts_with = "json")]
+    stdout: bool,
+    /// Validate and report without writing anything
+    #[arg(long)]
+    dry_run: bool,
+    /// Overwrite an existing target session file
+    #[arg(long)]
+    force: bool,
+    /// Print the conversion report as JSON on stdout
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Args)]
 struct DemoArgs {
     /// Where to put the demo (default: $XDG_CACHE_HOME/jld/demo)
     #[arg(long)]
@@ -447,6 +516,7 @@ fn run(command: Command, out: &mut dyn Write) -> error::Result {
         Command::Context(a) => sessions::context(&a, out),
         Command::Project(c) => sessions::project(c, out),
         Command::Demo(a) => sessions::demo(&a, out),
+        Command::Convert(a) => convert::convert(&a, out),
     }
 }
 

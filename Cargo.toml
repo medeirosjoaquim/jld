@@ -6,6 +6,7 @@ members = [
     "crates/jld-cli",
     "crates/jld-sessions",
     "crates/jld-recall",
+    "crates/jld-convert",
     "tools/corpus",
 ]
 
@@ -24,6 +25,7 @@ jld-core = { path = "crates/jld-core", version = "0.1.0" }
 jld-engine = { path = "crates/jld-engine", version = "0.1.0" }
 jld-sessions = { path = "crates/jld-sessions", version = "0.1.0" }
 jld-recall = { path = "crates/jld-recall", version = "0.1.0" }
+jld-convert = { path = "crates/jld-convert", version = "0.1.0" }
 
 tantivy = { version = "0.27.0", default-features = false, features = ["mmap", "zstd-compression", "lz4-compression", "columnar-zstd-compression"] }
 blake3 = "1.8"

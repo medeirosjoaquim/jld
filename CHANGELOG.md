@@ -6,6 +6,24 @@ All notable changes to JLD are recorded here following [Keep a Changelog](https:
 
 ### Added
 
+- Session conversion (`jld convert`), now schema-driven and directory-first: point
+  `--source DIR` at a directory of LLM sessions and `--dest DIR` at a destination directory;
+  the converter samples the JSONL files in each, infers source/target schemas and layouts
+  (Claude Code, pi, Codex, or a generic JSONL schema inferred from field/block patterns),
+  finds a session by path, id/prefix or text query, adapts the conversation and copies it into
+  the destination layout. Supports Claude Code ↔ pi ↔ Codex in both directions plus generic
+  inferred schemas (record-template cloning, field/identity/timestamp adaptation, round-trip
+  re-read validation). Preserves visible messages, tool calls/results, data-URL images,
+  timestamps, cwd, model and title; maps common Claude Code↔pi tool names/arguments; skips and
+  counts hidden reasoning, developer/system text, injected wrappers, duplicate events and
+  bookkeeping; synthesizes placeholder results for dangling tool calls. Layout inference handles
+  project-slug folders, timestamp/id filenames, Codex date dirs, generic `{id}` patterns and
+  top-level tool dirs (`~/.claude`, `~/.pi/agent`, `~/.codex`). Flags: `--source/--from-dir`,
+  `--dest/--to-dir`, `--from`/`--to` format overrides, `--list`, `--project`, `--latest`,
+  `--session-id`, `--out` (legacy), `--stdout`, `--dry-run`, `--force`, `--json`; with no
+  directories it retains the Codex → Claude Code defaults. New crate `jld-convert` and CLI
+  presentation in `jld-cli/src/convert.rs`; 15 tests cover legacy conversion, Claude Code↔pi,
+  Codex destination, unknown schema adaptation and destination inference errors.
 - Session recall (`PRODUCT.SPEC.MD` §4, P0 preview): `jld recall QUERY` run from a project
   directory discovers that project's Claude Code and pi sessions, asks once before reading
   anything, and indexes only visible messages, tool names and outcomes — never tool inputs

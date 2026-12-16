@@ -11,6 +11,22 @@
 //! convenience a bare date `YYYY-MM-DD` means midnight UTC and a space may separate the
 //! date from the time. Leap seconds (`:60`) are accepted and mapped to the next minute.
 
+/// Format epoch milliseconds as an RFC 3339 UTC timestamp with millisecond precision:
+/// `2026-12-15T14:49:35.834Z`.
+pub fn format_rfc3339_millis(ms: i64) -> String {
+    let secs = ms.div_euclid(1_000);
+    let millis = ms.rem_euclid(1_000);
+    let days = secs.div_euclid(86_400);
+    let tod = secs.rem_euclid(86_400);
+    let (y, m, d) = civil_from_days(days);
+    format!(
+        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}.{millis:03}Z",
+        tod / 3_600,
+        (tod % 3_600) / 60,
+        tod % 60
+    )
+}
+
 /// Parse an RFC 3339 timestamp into epoch milliseconds (UTC).
 ///
 /// Returns `None` for anything else: other date spellings, missing offsets, out-of-range
@@ -148,6 +164,20 @@ fn days_in_month(y: i64, m: u32) -> u32 {
     }
 }
 
+/// Civil date from days since 1970-01-01 (inverse of [`days_from_civil`]).
+fn civil_from_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
 /// Days since 1970-01-01 for a proleptic Gregorian date (Howard Hinnant's algorithm).
 fn days_from_civil(y: i64, m: u32, d: u32) -> Option<i64> {
     let y = if m <= 2 { y - 1 } else { y };
@@ -181,6 +211,27 @@ mod tests {
         assert_eq!(ms("2024-02-29"), 1_709_164_800_000);
         assert_eq!(ms("2000-01-01T00:00:00Z"), 946_684_800_000);
         assert_eq!(ms("1969-12-31T23:59:59Z"), -1_000);
+    }
+
+    #[test]
+    fn formats_and_round_trips() {
+        for &v in &[
+            0,
+            1_797_346_175_834,
+            1_796_584_033_229,
+            -1_000,
+            1_709_164_800_000,
+            946_684_800_000,
+        ] {
+            let s = format_rfc3339_millis(v);
+            assert_eq!(parse_rfc3339_millis(&s), Some(v), "{s}");
+        }
+        assert_eq!(format_rfc3339_millis(0), "1970-01-01T00:00:00.000Z");
+        assert_eq!(
+            format_rfc3339_millis(1_797_346_175_834),
+            "2026-12-15T14:49:35.834Z"
+        );
+        assert_eq!(format_rfc3339_millis(-1_000), "1969-12-31T23:59:59.000Z");
     }
 
     #[test]

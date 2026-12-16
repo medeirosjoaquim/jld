@@ -176,15 +176,122 @@ and the output says so (`Window before: parent links, then file order`, `Branch 
 ### What is not implemented (yet)
 
 From the spec's later phases: the MCP server (P1), `jld init --infer` schema inference for
-generic JSONL (P1), `count` with a text query for the generic CLI (P1), Codex and other
-formats (P1), saved queries (P1), and the P2 experiments (semantic retrieval, a terminal
-browser, a source-backed mode, a watcher) which are gated on observed pilot problems. The
-relevance, first-search and repeat-search targets of §7 have not been measured on real
-corpora yet; the demo indexes in well under a second.
+generic JSONL (P1), `count` with a text query for the generic CLI (P1), Codex recall
+presets and other formats (P1; the separate `jld convert` supports Codex and other formats for conversion),
+saved queries (P1), and the P2 experiments (semantic retrieval, a terminal browser, a
+source-backed mode, a watcher) which are gated on observed pilot problems. The relevance,
+first-search and repeat-search targets of §7 have not been measured on real corpora yet; the
+demo indexes in well under a second.
+
+## Session conversion (schema-driven directory adaptation)
+
+`jld convert` works on the sessions themselves rather than on a search index. You point it at
+a **source directory** of LLM sessions and a **destination directory**; it infers the session
+schema and layout of each from the files already there, finds a session in the source, adapts
+it to the destination schema and copies it into the destination folder:
+
+```text
+jld convert --source <DIR> --dest <DIR> [SESSION]
+
+source directory ──sample JSONL──▶ infer source schema + layout
+        │                         (format markers, fields, blocks, timestamps, version)
+        ▼
+find session (path · id/prefix · text query · --latest · --project filter)
+        │
+        ▼
+read transcript in the source schema (visible messages, tool calls/results, images, times, cwd, model)
+        │
+        ▼
+destination directory ──sample JSONL──▶ infer target schema + layout + active model
+        │                         (Claude Code, pi, Codex, or generic inferred JSONL)
+        ▼
+adapt the transcript to the target schema (map tool names where known, keep outcomes)
+        │
+        ▼
+check target schema + structural/chain/tool-pair validation + round-trip re-read
+        │
+        ▼
+write atomically into the destination layout (mode 0600; --force to replace)
+```
+
+Known formats **Claude Code, pi and Codex** are detected from their record markers and have
+full-fidelity readers, writers and checks in both directions (Claude Code ↔ pi ↔ Codex). For
+unrecognized JSONL formats (`format: "inferred"`) the converter infers a conservative generic
+schema: role/kind path, content path and block kinds (text, tool call, tool result, image),
+record id/parent/session/cwd/model/provider/timestamp fields, header record and field
+styles, plus the destination filename pattern and project-directory slug transform. Writing
+clones the destination sample record templates, replaces semantic fields and re-reads the
+generated lines with the inferred schema; a mismatch aborts before writing.
+
+### Schema inference and layout
+
+| Aspect | Learned from the directory |
+| --- | --- |
+| Format | Codex `session_meta`/`response_item` markers, Claude Code `parentUuid`/`sessionId` or `type: user/assistant` + `message`, pi `type: session` header + `message`/`model_change` entries; otherwise generic role/kind + content inference. Explicit `--from`/`--to` overrides detection. |
+| Layout | Existing files' relative paths and filenames: project-slug subdirectories, timestamp/id filename patterns, Codex `YYYY/MM/DD/rollout-*.jsonl`, or a generic `{id}` filename template and learned cwd→folder slug (`--` encoding like pi, `-` slugs like Claude Code, slash transforms). Top-level tool dirs (`~/.claude`, `~/.pi/agent`, `~/.codex`) are descended into `projects/` / `sessions/`. |
+| Active target model | pi probes the last `model_change` (or assistant message) and `thinking_level_change` in the most recent destination sessions, and appends a final `model_change` so a resumed pi session uses a model configured for that destination. |
+| Schema summary | `report.source_schema` and `report.target_schema` list format, `inferred`/`explicit`, files/records sampled, layout, content/timestamp styles, detected version, and markers/field paths. |
+
+An empty destination with no existing sessions cannot be inferred; pass `--to
+claude-code|pi|codex` (or use `--out`, which defaults to Claude Code). An empty/missing target
+directory with an explicit format is created on write.
+
+### Commands and flags
+
+| Command / flag | What it does |
+| --- | --- |
+| `jld convert --source DIR --dest DIR [SESSION]` | Infer schemas/layouts, find the session and copy the adapted conversation into `DIR`. `--from-dir`/`--to-dir` are aliases. |
+| `--from FORMAT`, `--to FORMAT` | Force a known source/target format (`codex`, `claude-code`, `pi`) instead of inferring it. With no directories, defaults remain Codex → Claude Code. |
+| `--project DIR` | Filter source sessions by working directory and use it as fallback `cwd`. |
+| `--latest` | Choose the newest matching session instead of requiring a clear best match. |
+| `--list` | Print matching source sessions (id, date, title, cwd, path) without converting; `--json` prints an array. |
+| `--session-id UUID` | Target session id (default: fresh UUID). |
+| `--out DIR` | Legacy alias for `--dest`; assumes `claude-code` when `--to` is omitted. |
+| `--stdout` | Emit converted JSONL on stdout (summary on stderr); no file is written. |
+| `--dry-run` | Run inference, conversion and all checks without writing. |
+| `--force` | Replace an existing target file. |
+| `--json` | Print the versioned conversion report on stdout. |
+
+### What conversion preserves and checks
+
+- **Preserved:** visible user/assistant text, tool calls (name + object input), tool results
+  (with resolved id, output text/images and error flag where the format has one), data-URL
+  images, monotonic RFC 3339/epoch timestamps in the target's style, `cwd`, model/provider,
+  title where the format has one (`ai-title` in Claude Code, header title for generic).
+  Common Claude Code ↔ pi tool mappings: `Bash`↔`bash` (`command`), `Read`↔`read`
+  (`file_path`↔`path`), `Edit`↔`edit` (single edit `old_string`/`new_string` ↔ `edits`),
+  `Write`↔`write` (`file_path`↔`path`). Unmapped tool names are preserved.
+- **Skipped and counted:** hidden/encrypted reasoning (`thinking`, Codex `reasoning`), developer/
+  system messages, injected environment wrappers, duplicate Codex `item_completed` events,
+  bookkeeping records, unsupported content, dropped images, unmatched tool results and malformed
+  source lines; `warnings` lists adjustments (out-of-order timestamps, synthesized placeholder
+  results, lost error flags in Codex output, destination model choice, dropped unrepresentable
+  items).
+- **Checks before writing:** Claude Code validates the linear `parentUuid` chain, unique UUIDs,
+  timestamps, `cwd`, `sessionId`, `version`, message/tool blocks, matched `tool_use`/
+  `tool_result` pairs and re-feeds every line through the Claude Code preset. pi validates the
+  session header, unique 8-hex ids, `parentId` chain, message roles/blocks, `toolCall`/
+  `toolResult` pairing, `model_change`/`thinking_level_change` fields and round-trips through
+  the pi preset. Codex validates `session_meta`/`turn_context`/`response_item` records and tool
+  call/output pairing. Generic schemas validate JSON, inferred id uniqueness, parent links and
+  re-read the generated lines with the inferred schema. Any error aborts before writing.
+
+Exit codes: 2 usage / ambiguous query / unknown format / existing target, 3 no matching session,
+4 I/O or failed format check, 0 otherwise. Sources are never modified; target files are written
+atomically with mode `0600`; existing target files are never overwritten without `--force`.
+
+**Implementation.** `crates/jld-convert`: `ir.rs` (normalized transcript), `schema.rs` (directory
+schema/layout inference), `generic.rs` (inferred-schema reader/writer/check), `codex.rs`,
+`claude.rs`, `pi.rs` (format readers, writers, probes and checks), `search.rs` (session lookup),
+`util.rs`, and `lib.rs` (orchestration and atomic write); CLI presentation in
+`crates/jld-cli/src/convert.rs`. Covered by legacy Codex → Claude Code tests plus directory-
+driven tests for Claude Code ↔ pi, Codex destination, unknown schema source→destination
+adaptation, listing/dry-run/stdout/out-dir/force, and destination inference errors.
 
 ## Contents
 
 - [Session recall (PRODUCT.SPEC P0)](#session-recall-productspec-p0) — `jld recall`, `jld context`, `jld project`, `jld demo`
+- [Session conversion (schema-driven directory adaptation)](#session-conversion-schema-driven-directory-adaptation) — `jld convert`
 1. [What JLD is and is not](#1-what-jld-is-and-is-not)
 2. [Installation and build](#2-installation-and-build)
 3. [A reproducible demo corpus](#3-a-reproducible-demo-corpus)

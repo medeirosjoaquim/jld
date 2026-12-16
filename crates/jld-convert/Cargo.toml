@@ -1,0 +1,25 @@
+[package]
+name = "jld-convert"
+description = "Convert coding-agent sessions between formats: find a Codex transcript, check the target Claude Code format, rewrite it as a Claude Code session"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords = ["jsonl", "claude-code", "codex", "sessions", "converter"]
+categories = ["text-processing", "command-line-utilities"]
+exclude = ["tests/", "fixtures/", "benches/", "examples/"]
+
+[dependencies]
+jld-core.workspace = true
+jld-sessions.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

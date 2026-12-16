@@ -64,6 +64,69 @@ model. Try it without touching your own history: `jld demo`.
 See the [documentation](docs/DOCUMENTATION.md#session-recall-productspec-p0) for the commands,
 the guarantees and how the staging layer works.
 
+## Move a session between agents
+
+Point the converter at a directory of LLM sessions and at a destination directory. It
+**infers the schema of each directory from the sessions already in it** — Claude Code, pi,
+Codex, or a generic JSONL session schema — finds the session you want in the source, adapts
+the conversation to the destination schema and copies it into the destination layout:
+
+```sh
+$ jld convert --source ~/.claude/projects --dest ~/.pi/agent/sessions "migration lock"
+Source    claude-code · Migration lock · 093f3a4c-1b51-4502-a734-1fde938e3646
+          ~/.claude/projects/-home-you-work-shop/093f3a4c-….jsonl
+Project   /home/you/work/shop
+Schema    source claude-code (inferred, 32 files sampled / 1200 records; layout <project-slug>/<session-id>.jsonl; content blocks; timestamps iso8601)
+          target pi (inferred, 32 files sampled / 900 records; layout <project-slug>/<timestamp>_<session-id>.jsonl; content blocks; timestamps mixed; version 3)
+Format    pi 3 · sampled 32 local sessions / 900 entries · 755 entries checked, valid
+Round-trip 50 user messages · 151 assistant messages · 275 tool calls · 275 tool results
+Converted 50 user messages · 151 assistant messages · 275 tool calls · 275 tool results · 22 images
+Skipped   264 reasonings · 2108 bookkeeping records
+Wrote     ~/.pi/agent/sessions/--home-you-work-shop--/2026-12-08T13-58-39-535Z_1058….jsonl
+Resume    pi --session ~/.pi/agent/sessions/--home-you-work-shop--/….jsonl
+```
+
+**How it decides.** The source directory is sampled (bounded reads, no network) for its format
+markers, message/content shape, timestamp style, version and filename/project-folder layout. The
+destination directory is inspected the same way; new files follow its observed naming and
+`cwd` slug conventions (including `~/.claude/projects/<slug>/<id>.jsonl`, pi's
+`<slug>/<timestamp>_<id>.jsonl`, Codex's `YYYY/MM/DD/rollout-….jsonl`, or an inferred generic
+layout). Pointing at a tool's top directory (`~/.claude`, `~/.pi/agent`, `~/.codex`) also works:
+the converter descends into `projects/` or `sessions/`. An empty destination needs an explicit
+target format (`--to claude-code|pi|codex`).
+
+Supported known formats are **Claude Code ↔ pi ↔ Codex**, plus an **inferred generic JSONL
+schema** for other directories: it learns role/kind paths, content and text/tool/image block
+shapes, record ids and parent links, timestamps, `cwd`, model/provider and header fields from
+the sampled records, clones the destination's record templates, fills in the conversation and
+then re-reads the generated lines with the same inferred schema to verify the round-trip before
+writing. Unknown formats without recognizable user/assistant roles and content fields are
+rejected with a clear error rather than guessed.
+
+```sh
+$ jld convert --source ~/.claude/projects --dest ~/.pi/agent/sessions --list "migration"
+$ jld convert --source ~/.claude/projects --dest ~/.pi/agent/sessions "migration" --dry-run
+$ jld convert --from-dir SRC --to-dir DST "migration" --stdout | head   # JSONL on stdout
+$ jld convert --source SRC --dest DST "migration" --json                # versioned report
+$ jld convert --source SRC --to pi --dest DEST "migration"              # explicit format override
+```
+
+`--source`/`--from-dir` and `--dest`/`--to-dir` are the directory options; `--from`/`--to`
+force a known format, `--project DIR` filters by working directory, `--latest` picks the newest
+match, `--session-id UUID` sets the new id, `--out DIR` is a legacy alias for `--dest` (defaults
+to Claude Code), `--force` replaces an existing target, `--dry-run` validates without writing,
+`--stdout` prints JSONL and `--json` prints the report with both inferred schemas, checks and
+skipped counts. With no directories it keeps the Codex → Claude Code defaults.
+
+Conversion preserves visible messages, tool calls/results, data-URL images, timestamps, model
+and `cwd`; common Claude Code ↔ pi tool names/arguments are mapped (`Bash`↔`bash`, `Read`↔`read`,
+`Edit`↔`edit`, `Write`↔`write`). Hidden/encrypted reasoning, developer/system instructions,
+injected wrappers and bookkeeping are skipped and counted. Tool calls without a recorded result
+get a placeholder result so the session stays resumable; target files are written atomically
+with mode `0600`, never overwrite without `--force`, and sources are never modified. `--json`
+reports source/target schema summaries, format check, round-trip counts and skipped records.
+More: [docs](docs/DOCUMENTATION.md#session-conversion-schema-driven-directory-adaptation).
+
 ## Results — JLD.SPEC.MD §6 gates
 
 Also measured on a real corpus — 105 coding-agent sessions, 277 MB, 22k records:
@@ -240,6 +303,8 @@ crates/jld-engine   Tantivy 0.27 storage engine: framing, parallel ingestion pip
 crates/jld-sessions format presets (Claude Code, pi) → one normalized, visible-text-only event model
 crates/jld-recall   the session product layer: approved projects and sources, crash-safe staging,
                     refresh with disk budget, recall grouped by session, context, references
+crates/jld-convert  schema-driven session conversion between directories (Claude Code, pi,
+                    Codex, inferred JSONL): infer source/target schema + layout, adapt, check, copy
 crates/jld-cli      the `jld` binary (clap): commands, output formats, exit codes
 tools/corpus        jld-gen (deterministic §6 corpus, seed 42, planted terms with known
                     frequencies) and jld-ref (independent brute-force reference scanner)
@@ -1189,6 +1254,24 @@ All notable changes to JLD are recorded here following [Keep a Changelog](https:
 
 ### Added
 
+- Session conversion (`jld convert`), now schema-driven and directory-first: point
+  `--source DIR` at a directory of LLM sessions and `--dest DIR` at a destination directory;
+  the converter samples the JSONL files in each, infers source/target schemas and layouts
+  (Claude Code, pi, Codex, or a generic JSONL schema inferred from field/block patterns),
+  finds a session by path, id/prefix or text query, adapts the conversation and copies it into
+  the destination layout. Supports Claude Code ↔ pi ↔ Codex in both directions plus generic
+  inferred schemas (record-template cloning, field/identity/timestamp adaptation, round-trip
+  re-read validation). Preserves visible messages, tool calls/results, data-URL images,
+  timestamps, cwd, model and title; maps common Claude Code↔pi tool names/arguments; skips and
+  counts hidden reasoning, developer/system text, injected wrappers, duplicate events and
+  bookkeeping; synthesizes placeholder results for dangling tool calls. Layout inference handles
+  project-slug folders, timestamp/id filenames, Codex date dirs, generic `{id}` patterns and
+  top-level tool dirs (`~/.claude`, `~/.pi/agent`, `~/.codex`). Flags: `--source/--from-dir`,
+  `--dest/--to-dir`, `--from`/`--to` format overrides, `--list`, `--project`, `--latest`,
+  `--session-id`, `--out` (legacy), `--stdout`, `--dry-run`, `--force`, `--json`; with no
+  directories it retains the Codex → Claude Code defaults. New crate `jld-convert` and CLI
+  presentation in `jld-cli/src/convert.rs`; 15 tests cover legacy conversion, Claude Code↔pi,
+  Codex destination, unknown schema adaptation and destination inference errors.
 - Session recall (`PRODUCT.SPEC.MD` §4, P0 preview): `jld recall QUERY` run from a project
   directory discovers that project's Claude Code and pi sessions, asks once before reading
   anything, and indexes only visible messages, tool names and outcomes — never tool inputs

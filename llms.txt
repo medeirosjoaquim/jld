@@ -42,6 +42,15 @@ Index your coding-agent sessions (Claude Code, pi) by project and recover a past
 - Exit codes: 2 usage / unapproved project (noninteractive, with the copyable command), 3 never indexed, 4 failed refresh, 0 otherwise (including `no_matches`, stated with a next action).
 - Implementation: `crates/jld-sessions` (format presets → one normalized event model) and `crates/jld-recall` (approved projects, crash-safe staging in front of the unchanged engine, refresh, recall, context, references). Details: docs/DOCUMENTATION.md § "Session recall".
 
+## Session conversion: `jld convert` (schema-driven directory adaptation)
+
+- `jld convert --source DIR --dest DIR [SESSION]` points at a directory of LLM sessions, infers its schema/layout from the JSONL files there (Claude Code, pi, Codex, or a generic JSONL schema), finds a session by path/id-prefix/text query/`--latest`/`--project`, points at the destination directory, infers the target schema/layout from the files already there, adapts the conversation and copies it atomically into the destination layout. Known formats Claude Code ↔ pi ↔ Codex are fully supported in both directions; unknown formats use conservative generic schema inference (role/kind, content/tool/image block shapes, ids, parents, timestamps, cwd, model) with record-template cloning and a round-trip re-read check before writing.
+- Layouts are learned from existing files: project-slug folders, timestamp/id filenames, Codex date dirs/rollout names, generic `{id}` patterns; top-level tool dirs (`~/.claude`, `~/.pi/agent`, `~/.codex`) descend into `projects/`/`sessions/`. Empty destinations need an explicit `--to claude-code|pi|codex` (or legacy `--out` defaults to Claude Code).
+- Preserves visible messages, tool calls/results, data-URL images, monotonic timestamps, cwd, model and title where supported; maps common Claude Code↔pi tool names/arguments; skips and counts hidden reasoning, developer/system text, injected wrappers, duplicate events, bookkeeping, unsupported items and malformed lines; synthesizes placeholder results for dangling tool calls. `--json` reports `source_schema`, `target_schema`, format check, round-trip counts and skipped categories.
+- Flags: `--source/--from-dir DIR`, `--dest/--to-dir DIR`, `--from FORMAT`, `--to FORMAT`, `--list`, `--project DIR`, `--latest`, `--session-id UUID`, `--out DIR` (legacy), `--stdout`, `--dry-run`, `--force`, `--json`. With no directories, defaults to Codex → Claude Code.
+- Exit codes: 2 usage/ambiguous/unknown format/existing target, 3 no matching session, 4 I/O or failed format check, 0 otherwise. Sources are never modified; existing targets need `--force`.
+- Implementation: `crates/jld-convert` (`schema.rs`, `generic.rs`, `codex.rs`, `claude.rs`, `pi.rs`, `search.rs`, `ir.rs`, `lib.rs`) and `jld convert` in `jld-cli`. Details: docs/DOCUMENTATION.md § "Session conversion".
+
 ## Schema (TOML) — JSON Pointers, RFC 6901 with two extensions
 
 ```toml
