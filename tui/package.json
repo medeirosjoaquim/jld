@@ -1,0 +1,23 @@
+{
+  "name": "jld-tui",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Terminal UI for searching, renaming, editing and converting LLM coding-agent sessions with JLD",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node app.ts",
+    "test": "node --test test/*.test.ts",
+    "check": "npx tui check app.ts",
+    "build": "node scripts/build.mjs",
+    "start": "./jld-tui"
+  },
+  "dependencies": {
+    "tui": "0.5.2"
+  },
+  "devDependencies": {
+    "scriptc": "0.5.2"
+  }
+}

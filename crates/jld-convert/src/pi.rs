@@ -225,6 +225,7 @@ pub fn scan_session(path: &Path) -> Result<(SessionInfo, String, String), Conver
     let mut provider: Option<String> = None;
     let mut started_ms: Option<i64> = None;
     let mut header_cwd: Option<String> = None;
+    let mut session_name: Option<String> = None;
     let mut malformed = 0u64;
     util::for_each_line(path, |_, obj| {
         let Some(obj) = obj else {
@@ -253,6 +254,13 @@ pub fn scan_session(path: &Path) -> Result<(SessionInfo, String, String), Conver
                     .get("modelId")
                     .and_then(Value::as_str)
                     .map(str::to_owned);
+            }
+            Some("session_info") => {
+                if let Some(name) = obj.get("name").and_then(Value::as_str)
+                    && !name.trim().is_empty()
+                {
+                    session_name = Some(name.trim().to_owned());
+                }
             }
             Some("message") => {
                 let Some(msg) = obj.get("message").and_then(Value::as_object) else {
@@ -315,7 +323,7 @@ pub fn scan_session(path: &Path) -> Result<(SessionInfo, String, String), Conver
     info.cwd = header_cwd;
     info.model = model;
     info.provider = provider;
-    info.title = first_user;
+    info.title = session_name.or(first_user);
     Ok((info, user_text, assistant_text))
 }
 
@@ -424,6 +432,15 @@ pub fn read_session(path: &Path, include_images: bool) -> Result<Transcript, Con
     let mut current_model: Option<String> = None;
     let mut current_provider: Option<String> = None;
     let mut first_user: Option<String> = None;
+    let mut session_name: Option<String> = None;
+    for obj in &raw {
+        if obj.get("type").and_then(Value::as_str) == Some("session_info")
+            && let Some(name) = obj.get("name").and_then(Value::as_str)
+            && !name.trim().is_empty()
+        {
+            session_name = Some(name.trim().to_owned());
+        }
+    }
 
     for i in selected {
         let obj = &raw[i];
@@ -602,7 +619,7 @@ pub fn read_session(path: &Path, include_images: bool) -> Result<Transcript, Con
     }
     info.model = current_model.or(info.model);
     info.provider = current_provider.or(info.provider);
-    info.title = first_user;
+    info.title = session_name.or(first_user);
     Ok(Transcript {
         info,
         created_ms,

@@ -288,6 +288,39 @@ schema/layout inference), `generic.rs` (inferred-schema reader/writer/check), `c
 driven tests for Claude Code ↔ pi, Codex destination, unknown schema source→destination
 adaptation, listing/dry-run/stdout/out-dir/force, and destination inference errors.
 
+### Terminal UI (`tui/`)
+
+`tui/` is a separate TypeScript app built with [`vercel-labs/tui`](https://github.com/vercel-labs/tui)
+(Node 24+, runs directly with `node app.ts` or compiles natively with `npm run build`):
+
+```sh
+cargo build --release
+cd tui && npm install
+./jld-tui
+```
+
+The app has two screens:
+
+1. **Sources** — configured session directories plus `<all sessions>`. On first run existing
+   standard directories (`~/.claude/projects`, `~/.pi/agent/sessions`, `~/.codex/sessions`) are
+   listed; `ctrl+a`/`a` adds a directory (validated and named automatically), `ctrl+x`/`x`
+   removes the selected source after confirmation (files untouched), `enter` opens it, `f1`
+   help. Sources and destination persist in `~/.config/jld-tui/sources.json` (respecting
+   `$XDG_CONFIG_HOME` and `$JLD_TUI_CONFIG`).
+2. **Sessions** — when opened from a source, typing searches only that directory; when opened
+   from `<all sessions>`, it queries every source via `jld convert --source DIR --list --json`
+   and merges results. `esc` returns to sources; `ctrl+r` renames the title (Claude Code
+   `ai-title`, pi `session_info`, Codex `session_index.jsonl`, generic title/name fields),
+   `ctrl+o` edits the raw transcript in `$VISUAL`/`$EDITOR` (terminal restored and app
+   restarted), `ctrl+g` moves/converts via `jld convert`, `ctrl+t` sets the destination,
+   `ctrl+l` refreshes, `ctrl+y` copies the path, `f1` opens contextual help. A preview pane
+   shows metadata and recent turns.
+
+`jld` discovery validates candidates with `jld convert --help` and skips stale binaries that
+predate `convert`; it searches `--jld`, `$JLD_BIN`, the app/repo `target/{release,debug}/jld`
+and `PATH`. Tests cover config persistence, backend renames/preview/CLI bridge, all TUI screens
+and dialogs through `createTestApp` (`cd tui && npm test`, 18 tests), plus `npm run check`.
+
 ## Contents
 
 - [Session recall (PRODUCT.SPEC P0)](#session-recall-productspec-p0) — `jld recall`, `jld context`, `jld project`, `jld demo`

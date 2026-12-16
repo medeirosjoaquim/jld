@@ -6,6 +6,16 @@ All notable changes to JLD are recorded here following [Keep a Changelog](https:
 
 ### Added
 
+- Terminal UI (`tui/`, TypeScript with `vercel-labs/tui`): opens on a persistent **Sources**
+  screen (`<all sessions>` plus configured Claude Code, pi, Codex or custom session
+  directories; `ctrl+a`/`a` add, `ctrl+x`/`x` remove with confirmation, `enter` open) and a
+  **Sessions** screen scoped to one source or all sources (search via
+  `jld convert --source DIR --list --json`, preview pane with recent turns, `ctrl+r` rename,
+  `ctrl+o` edit transcript in `$EDITOR`, `ctrl+g` move/convert, `ctrl+t` destination, `esc`
+  back to sources, `f1` help). Sources/destination persist in
+  `~/.config/jld-tui/sources.json`; stale `jld` binaries without `convert` are skipped.
+  Includes config/backend/`createTestApp` UI tests (18) and documentation; pi listings now read
+  `session_info.name` as the session title.
 - Session conversion (`jld convert`), now schema-driven and directory-first: point
   `--source DIR` at a directory of LLM sessions and `--dest DIR` at a destination directory;
   the converter samples the JSONL files in each, infers source/target schemas and layouts

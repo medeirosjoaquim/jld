@@ -50,6 +50,7 @@ Index your coding-agent sessions (Claude Code, pi) by project and recover a past
 - Flags: `--source/--from-dir DIR`, `--dest/--to-dir DIR`, `--from FORMAT`, `--to FORMAT`, `--list`, `--project DIR`, `--latest`, `--session-id UUID`, `--out DIR` (legacy), `--stdout`, `--dry-run`, `--force`, `--json`. With no directories, defaults to Codex → Claude Code.
 - Exit codes: 2 usage/ambiguous/unknown format/existing target, 3 no matching session, 4 I/O or failed format check, 0 otherwise. Sources are never modified; existing targets need `--force`.
 - Implementation: `crates/jld-convert` (`schema.rs`, `generic.rs`, `codex.rs`, `claude.rs`, `pi.rs`, `search.rs`, `ir.rs`, `lib.rs`) and `jld convert` in `jld-cli`. Details: docs/DOCUMENTATION.md § "Session conversion".
+- Terminal UI: `tui/` (TypeScript, built on vercel-labs/tui): `./jld-tui` opens a Sources screen (`<all sessions>`, configured Claude/pi/Codex/added directories; `ctrl+a` add, `ctrl+x` remove, `enter` open, persisted in `~/.config/jld-tui/sources.json`), then a Sessions screen scoped to the selected source or all sources (search via `jld convert --list --json`, preview, `ctrl+r` rename, `ctrl+o` edit in `$EDITOR`, `ctrl+g` move/convert, `ctrl+t` destination, `esc` back to sources, `f1` help). Tests: `cd tui && npm test` (18 tests).
 
 ## Schema (TOML) — JSON Pointers, RFC 6901 with two extensions
 

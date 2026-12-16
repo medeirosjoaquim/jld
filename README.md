@@ -119,6 +119,30 @@ with mode `0600`, never overwrite without `--force`, and sources are never modif
 reports source/target schema summaries, format check, round-trip counts and skipped records.
 More: [docs](docs/DOCUMENTATION.md#session-conversion-schema-driven-directory-adaptation).
 
+## Terminal app: `tui/`
+
+A terminal UI built on [`vercel-labs/tui`](https://github.com/vercel-labs/tui) wraps session
+search, source management, renaming, raw editing and conversion:
+
+```sh
+cargo build --release
+cd tui && npm install
+./jld-tui
+```
+
+The first screen lists your **sources** (`claude`, `pi`, `codex` and anything you add) plus
+`<all sessions>`; `ctrl+a`/`a` adds a source directory, `ctrl+x`/`x` removes the selected source
+with a confirmation (files are untouched), and `enter` opens the selected scope. On the sessions
+screen, typing searches only the selected source, or every source when you opened
+`<all sessions>`. `esc` returns to sources. `ctrl+r` renames, `ctrl+o` edits the transcript in
+`$EDITOR`, `ctrl+g` moves/converts to the destination directory, `ctrl+t` changes the destination,
+`ctrl+y` copies the path and `f1` shows contextual help. The preview pane shows metadata and
+recent turns.
+
+Sources and destination persist in `~/.config/jld-tui/sources.json` (honoring
+`$XDG_CONFIG_HOME` / `$JLD_TUI_CONFIG`); on first run existing standard session directories
+appear automatically. See [`tui/README.md`](tui/README.md).
+
 ## Results — JLD.SPEC.MD §6 gates
 
 Also measured on a real corpus — 105 coding-agent sessions, 277 MB, 22k records:
