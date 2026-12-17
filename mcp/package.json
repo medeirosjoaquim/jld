@@ -1,0 +1,23 @@
+{
+  "name": "jld-mcp",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "MCP stdio server for searching, inspecting, renaming and converting LLM coding-agent sessions with JLD",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node mcp-app.ts",
+    "start": "./jld-mcp",
+    "test": "node --test mcp.test.ts",
+    "check": "npx tui check mcp-app.ts",
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "tui": "0.5.2"
+  },
+  "devDependencies": {
+    "scriptc": "0.5.2"
+  }
+}

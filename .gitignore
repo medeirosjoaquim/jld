@@ -5,3 +5,5 @@
 !crates/jld-sessions/tests/fixtures/**/*.jsonl
 /tui/node_modules
 /tui/jld-tui
+/mcp/node_modules
+/mcp/jld-mcp
