@@ -113,3 +113,36 @@ test("expandHome and validateSourceDirectory", () => {
   assert.match(validateSourceDirectory(file) ?? "", /not a directory/)
   assert.match(validateSourceDirectory(path.join(dir, "missing")) ?? "", /does not exist/)
 })
+
+import { spawnSync } from "node:child_process"
+import * as pathModule from "node:path"
+import { fileURLToPath } from "node:url"
+
+test("launcher help agrees with the picker shortcuts and first-run story", () => {
+  const here = pathModule.dirname(fileURLToPath(import.meta.url))
+  const root = pathModule.resolve(here, "..")
+  const out = spawnSync(process.execPath, ["app.ts", "--help"], {
+    cwd: root,
+    encoding: "utf8",
+    env: { ...process.env, HOME: tempDir(), XDG_CONFIG_HOME: tempDir(), XDG_CACHE_HOME: tempDir() },
+  })
+  assert.equal(out.status, 0, out.stderr)
+  const help = out.stdout
+  assert.match(help, /Enter\s+Open the selected session readonly|Enter\s+Open the selected session read-only/)
+  assert.match(help, /F4\s+Open the Sources drawer/)
+  assert.match(help, /F1\s+Contextual, scrollable help/)
+  assert.match(help, /Ctrl\+G\s+Copy the selected session/)
+  assert.match(help, /Ctrl\+M is not Migrate/)
+  assert.match(help, /single-letter actions/i)
+  assert.doesNotMatch(help, /single letters quit|q — quit|ctrl\+m\s+migrate/i)
+  assert.doesNotMatch(help, /jld-tui mcp/)
+  assert.match(help, /separate jld-mcp command/)
+
+  const oldMcp = spawnSync(process.execPath, ["app.ts", "mcp"], {
+    cwd: root,
+    encoding: "utf8",
+    env: { ...process.env, HOME: tempDir(), XDG_CONFIG_HOME: tempDir(), XDG_CACHE_HOME: tempDir() },
+  })
+  assert.equal(oldMcp.status, 2)
+  assert.match(oldMcp.stderr, /separate `jld-mcp` command/)
+})

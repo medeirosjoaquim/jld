@@ -12,6 +12,32 @@ export interface StoredConfig {
   dest?: string
 }
 
+export type MigrationFormat = "claude-code" | "pi" | "codex"
+
+export const MIGRATION_FORMATS: Array<{ format: MigrationFormat; label: string }> = [
+  { format: "claude-code", label: "Claude Code" },
+  { format: "pi", label: "pi" },
+  { format: "codex", label: "Codex" },
+]
+
+export function formatLabel(format: string): string {
+  if (format === "claude-code") return "Claude Code"
+  if (format === "pi") return "pi"
+  if (format === "codex") return "Codex"
+  return format
+}
+
+/** Standard destination directory for each supported format. */
+export function defaultDestinationDir(format: MigrationFormat): string {
+  if (format === "claude-code") {
+    return path.join(agentDir("CLAUDE_CONFIG_DIR", [".claude"]), "projects")
+  }
+  if (format === "pi") {
+    return path.join(agentDir("PI_CODING_AGENT_DIR", [".pi", "agent"]), "sessions")
+  }
+  return path.join(agentDir("CODEX_HOME", [".codex"]), "sessions")
+}
+
 export function expandHome(value: string): string {
   const trimmed = value.trim()
   if (trimmed === "~") return os.homedir()

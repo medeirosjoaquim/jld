@@ -2,104 +2,43 @@
 import { spawnSync } from "node:child_process"
 import { runApp } from "tui"
 import { JldBackend } from "./src/backend.ts"
-import {
-  expandHome,
-  loadConfig,
-  saveConfig,
-  suggestSourceName,
-  validateSourceDirectory,
-} from "./src/config.ts"
-import { buildTui } from "./src/ui.ts"
-
-interface Args {
-  source?: string
-  dest?: string
-  jld?: string
-  help: boolean
-}
-
-function parseArgs(argv: string[]): Args {
-  const out: Args = { help: false }
-  const positionals: string[] = []
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i] ?? ""
-    if (arg === "-h" || arg === "--help") {
-      out.help = true
-    } else if (arg === "-s" || arg === "--source") {
-      out.source = argv[++i]
-    } else if (arg.startsWith("--source=")) {
-      out.source = arg.slice("--source=".length)
-    } else if (arg === "-d" || arg === "--dest" || arg === "--destination") {
-      out.dest = argv[++i]
-    } else if (arg.startsWith("--dest=")) {
-      out.dest = arg.slice("--dest=".length)
-    } else if (arg === "--jld") {
-      out.jld = argv[++i]
-    } else if (arg.startsWith("--jld=")) {
-      out.jld = arg.slice("--jld=".length)
-    } else if (!arg.startsWith("-")) {
-      positionals.push(arg)
-    }
-  }
-  if (!out.source) out.source = positionals[0]
-  if (!out.dest) out.dest = positionals[1]
-  return out
-}
+import { loadRuntimeConfig, parseArgs } from "./src/cli.ts"
+import { saveConfig, validateSourceDirectory } from "./src/config.ts"
+import { buildTui, pickerKeyHelp } from "./src/ui.ts"
 
 function printHelp() {
-  console.log(`jld-tui — search, rename, edit and convert LLM sessions
+  console.log(`jld-tui — keyboard-first picker and read-only conversation inspector for LLM sessions
 
 Usage:
-  jld-tui [--jld PATH] [--dest DIR]
+  jld-tui [--jld PATH] [--dest DIR] [--source DIR]...
 
-The first screen lists your configured session sources.  Use <all sessions> to
-search across every source, or select one source (claude, pi, codex, …) to search
-only that directory.  Sources and the destination are remembered in
-~/.config/jld-tui/sources.json (or $XDG_CONFIG_HOME/jld-tui/sources.json /
-$JLD_TUI_CONFIG).
+The app opens on a single searchable session list with one active query and one
+visible scope. Type a fragment immediately; Enter opens the read-only Inspect
+view at the matching turn; Esc returns to the same selection and scroll position.
+Sources and destination are remembered in ~/.config/jld-tui/sources.json (or
+$XDG_CONFIG_HOME/jld-tui/sources.json / $JLD_TUI_CONFIG). For agents, run the
+separate jld-mcp command for the MCP stdio server.
 
-Sources screen:
-  enter    open the selected source's sessions
-  a        add a source directory
-  x        remove the selected source (files are untouched)
-  f1       help
-  q        quit
-
-Sessions screen:
-  type     search in the selected source / across all sources
-  esc      back to sources
-  ctrl+r   rename selected session title
-  ctrl+o   edit selected transcript in $EDITOR/$VISUAL
-  ctrl+g   convert/move selected session to the destination directory
-  ctrl+t   change destination directory
-  ctrl+l   refresh list
-  ctrl+y   copy selected session path
-  f1       help
-  ctrl+c   quit
-  tab      move focus between search field and session list
+${pickerKeyHelp("picker").join("\n")}
 
 Options:
-  -s, --source DIR   add a source directory (also shown on the sources screen)
-  -d, --dest DIR     destination directory for move/convert
+  -s, --source DIR   add a source directory (repeatable; also shown in F4 Sources)
+  -d, --dest DIR     custom destination directory for migrations
       --jld PATH     path to the jld binary (default: $JLD_BIN or target/{release,debug}/jld)
 `)
 }
-
-const args = parseArgs(process.argv.slice(2))
+const rawArgs = process.argv.slice(2)
+if (rawArgs[0] === "mcp") {
+  console.error("jld-tui: the MCP stdio server is the separate `jld-mcp` command")
+  process.exit(2)
+}
+const args = parseArgs(rawArgs)
 if (args.help) {
   printHelp()
   process.exit(0)
 }
 
-const config = loadConfig()
-if (args.source) {
-  const normalized = expandHome(args.source)
-  if (!config.sources.some((source) => source.path === normalized)) {
-    config.sources.push({ name: suggestSourceName(normalized, config.sources), path: normalized })
-    saveConfig(config)
-  }
-}
-const dest = args.dest ? expandHome(args.dest) : (process.env.JLD_DEST ?? config.dest ?? "")
+const { config, dest } = loadRuntimeConfig(args)
 
 let backend: JldBackend
 try {
@@ -108,6 +47,7 @@ try {
   console.error(`jld-tui: ${error instanceof Error ? error.message : String(error)}`)
   process.exit(1)
 }
+
 const controller = buildTui({
   sources: config.sources,
   dest,
@@ -118,16 +58,23 @@ const controller = buildTui({
   },
 })
 
-let app = runApp(controller.options)
-controller.onChange(() => app.redraw())
+let app = startApp()
+
+function startApp() {
+  const next = runApp(controller.options)
+  controller.onChange(() => next.redraw())
+  controller.setFocus((id) => next.focus(id))
+  return next
+}
 
 controller.setEditor((session) => {
   const editor = process.env.VISUAL || process.env.EDITOR || "vi"
   app.stop()
   const result = spawnSync(editor, [session.path], { stdio: "inherit" })
-  app = runApp(controller.options)
-  controller.onChange(() => app.redraw())
+  app = startApp()
   if (result.error) return result.error.message
   if (result.status !== 0) return `${editor} exited with ${result.status ?? "signal"}`
   return null
 })
+
+void controller.refresh()
