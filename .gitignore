@@ -3,6 +3,7 @@
 **/*.ndjson
 /corpus
 !crates/jld-sessions/tests/fixtures/**/*.jsonl
+!crates/jld-convert/tests/fixtures/**/*.jsonl
 /tui/node_modules
 /tui/jld-tui
 /mcp/node_modules
