@@ -73,13 +73,16 @@ enum Command {
     /// Recover a past fix, decision or failure from local coding sessions
     ///
     /// Indexes the approved session sources of a project (checking them for changes first),
-    /// then lists the sessions that match, best first, with a match-centered excerpt and a
-    /// command to open the surrounding conversation. Run it from the project directory.
+    /// then lists the sessions that match, best first by evidence-bearing outcomes rather
+    /// than repeated retries, with a match-centered excerpt, nearby confirming context and
+    /// one short `jld context @…` command per result. Run it from the project directory.
     Recall(RecallArgs),
     /// Open the turns around a record: who said what, in order
     ///
-    /// Accepts the `jldref1.…` reference printed by `recall` (strict: it either resolves to
-    /// the same event or reports that it expired) or a record ID with --project.
+    /// Accepts the short `@…` command printed by `recall` (resolved strictly against the
+    /// approved project and its current snapshot: ambiguous, revoked or stale IDs are
+    /// rejected), a `jldref1.…` full reference (strict: it either resolves to the same
+    /// event or reports that it expired), or a record ID with --project.
     Context(ContextArgs),
     /// Manage approved projects and their session sources
     #[command(subcommand)]
@@ -97,6 +100,16 @@ enum Command {
     /// without --force.
     #[command(verbatim_doc_comment)]
     Convert(ConvertArgs),
+    /// Migrate a session between Claude Code, pi and Codex session directories
+    ///
+    /// A convenience command for `jld convert`: use `--from` and `--to` with
+    /// `claude-code`, `pi` or `codex` to copy a session between their standard
+    /// session directories (for example Codex → Claude Code, Codex → pi,
+    /// Claude Code → pi, pi → Codex). `--source` / `--dest` override the
+    /// directories, and `--list` / `--dry-run` / `--json` / `--force` behave as
+    /// in `jld convert`. Sources are never modified.
+    #[command(verbatim_doc_comment)]
+    Migrate(ConvertArgs),
 }
 
 #[derive(Subcommand)]
@@ -335,7 +348,7 @@ enum SortMode {
 struct ContextArgs {
     #[command(flatten)]
     target: ProjectTarget,
-    /// A `jldref1.…` reference from `recall`, or a record ID (with --project)
+    /// A `@short` ID or `jldref1.…` reference from `recall`, or a record ID (with --project)
     #[arg(value_name = "REF|ID")]
     reference: String,
     /// Turns before the record (0-50)
@@ -406,6 +419,9 @@ struct ConvertArgs {
     /// Overwrite an existing target session file
     #[arg(long)]
     force: bool,
+    /// Include normalized visible search text in `--list --json` results (used by the TUI)
+    #[arg(long)]
+    with_search_text: bool,
     /// Print the conversion report as JSON on stdout
     #[arg(long)]
     json: bool,
@@ -517,6 +533,7 @@ fn run(command: Command, out: &mut dyn Write) -> error::Result {
         Command::Project(c) => sessions::project(c, out),
         Command::Demo(a) => sessions::demo(&a, out),
         Command::Convert(a) => convert::convert(&a, out),
+        Command::Migrate(a) => convert::convert(&a, out),
     }
 }
 

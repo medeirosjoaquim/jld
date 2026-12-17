@@ -84,6 +84,7 @@ impl Env {
             .env("HOME", &self.home)
             .env("CODEX_HOME", self.home.join(".codex"))
             .env("CLAUDE_CONFIG_DIR", self.home.join(".claude"))
+            .env("PI_CODING_AGENT_DIR", self.home.join(".pi/agent"))
             .env("XDG_CONFIG_HOME", self.dir.path().join("config"))
             .env("XDG_CACHE_HOME", self.dir.path().join("cache"));
         let o = c.output().unwrap();
@@ -348,4 +349,64 @@ fn directory_driven_conversion_claude_code_to_pi() {
     assert!(o.out.contains("Schema    source claude-code"), "{}", o.out);
     assert!(o.out.contains("target pi"), "{}", o.out);
     assert!(o.out.contains("Would     write"), "{}", o.out);
+}
+
+#[test]
+fn migrate_command_copies_codex_session_to_pi_and_claude_code() {
+    let env = Env::new();
+    let pi_id = "77777777-8888-4999-8aaa-bbbbbbbbbbbb";
+    let o = env
+        .jld(&[
+            "migrate",
+            "migration lock",
+            "--from",
+            "codex",
+            "--to",
+            "pi",
+            "--session-id",
+            pi_id,
+            "--json",
+        ])
+        .code(0);
+    let report: serde_json::Value = serde_json::from_str(&o.out).unwrap();
+    assert_eq!(report["from"], "codex");
+    assert_eq!(report["to"], "pi");
+    assert_eq!(report["target"]["written"], true);
+    assert_eq!(report["check"]["valid"], true);
+    let pi_path = env
+        .home
+        .join(".pi/agent/sessions/--work-demo--")
+        .join(format!("2026-11-02T10-00-00-000Z_{pi_id}.jsonl"));
+    assert_eq!(report["target"]["path"], pi_path.display().to_string());
+    assert!(pi_path.is_file());
+
+    let claude_id = "88888888-9999-4aaa-8bbb-cccccccccccc";
+    let o = env
+        .jld(&[
+            "migrate",
+            "migration lock",
+            "--from",
+            "codex",
+            "--to",
+            "claude-code",
+            "--session-id",
+            claude_id,
+            "--json",
+        ])
+        .code(0);
+    let report: serde_json::Value = serde_json::from_str(&o.out).unwrap();
+    assert_eq!(report["from"], "codex");
+    assert_eq!(report["to"], "claude-code");
+    let claude_path = env
+        .home
+        .join(".claude/projects/-work-demo")
+        .join(format!("{claude_id}.jsonl"));
+    assert_eq!(report["target"]["path"], claude_path.display().to_string());
+    assert!(claude_path.is_file());
+    let lines: Vec<serde_json::Value> = fs::read_to_string(&claude_path)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(lines[0]["type"], "ai-title");
 }

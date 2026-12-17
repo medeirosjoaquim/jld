@@ -226,6 +226,7 @@ pub fn scan_session(path: &Path) -> Result<(SessionInfo, String, String), Conver
     let mut started_ms: Option<i64> = None;
     let mut header_cwd: Option<String> = None;
     let mut session_name: Option<String> = None;
+    let mut last_activity_ms: Option<i64> = None;
     let mut malformed = 0u64;
     util::for_each_line(path, |_, obj| {
         let Some(obj) = obj else {
@@ -266,6 +267,11 @@ pub fn scan_session(path: &Path) -> Result<(SessionInfo, String, String), Conver
                 let Some(msg) = obj.get("message").and_then(Value::as_object) else {
                     return;
                 };
+                let event_ms =
+                    time_ms(msg.get("timestamp")).or_else(|| time_ms(obj.get("timestamp")));
+                if let Some(ms) = event_ms {
+                    last_activity_ms = Some(last_activity_ms.map_or(ms, |prev| prev.max(ms)));
+                }
                 let role = msg.get("role").and_then(Value::as_str).unwrap_or("");
                 if role == "assistant" {
                     if let Some(m) = msg.get("model").and_then(Value::as_str) {
@@ -324,6 +330,7 @@ pub fn scan_session(path: &Path) -> Result<(SessionInfo, String, String), Conver
     info.model = model;
     info.provider = provider;
     info.title = session_name.or(first_user);
+    info.last_activity_at = last_activity_ms.map(format_rfc3339_millis);
     Ok((info, user_text, assistant_text))
 }
 
@@ -367,9 +374,11 @@ pub fn read_session(path: &Path, include_images: bool) -> Result<Transcript, Con
         title: None,
         model: None,
         provider: None,
+        search_text: None,
         path: path.to_path_buf(),
         started_at: None,
         updated_at: util::mtime_ms(path).map(format_rfc3339_millis),
+        last_activity_at: None,
         updated_ms: util::mtime_ms(path),
     };
     let created_ms = time_ms(h.get("timestamp"));
@@ -620,6 +629,11 @@ pub fn read_session(path: &Path, include_images: bool) -> Result<Transcript, Con
     info.model = current_model.or(info.model);
     info.provider = current_provider.or(info.provider);
     info.title = session_name.or(first_user);
+    info.last_activity_at = items
+        .iter()
+        .filter_map(|i| i.time_ms)
+        .max()
+        .map(format_rfc3339_millis);
     Ok(Transcript {
         info,
         created_ms,

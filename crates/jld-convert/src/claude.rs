@@ -1003,6 +1003,11 @@ pub fn read_session(path: &Path, include_images: bool) -> Result<Transcript, Con
             path.display()
         )));
     }
+    let last_activity_at = items
+        .iter()
+        .filter_map(|i| i.time_ms)
+        .max()
+        .map(format_rfc3339_millis);
     let info = SessionInfo {
         format: CLAUDE_CODE.to_owned(),
         id: session_id.unwrap_or_else(|| {
@@ -1015,9 +1020,11 @@ pub fn read_session(path: &Path, include_images: bool) -> Result<Transcript, Con
         cwd,
         model,
         provider: None,
+        search_text: None,
         path: path.to_path_buf(),
         started_at: started_at.or_else(|| created_ms.map(format_rfc3339_millis)),
         updated_at: util::mtime_ms(path).map(format_rfc3339_millis),
+        last_activity_at,
         updated_ms: util::mtime_ms(path),
     };
     Ok(Transcript {

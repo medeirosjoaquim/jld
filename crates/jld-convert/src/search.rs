@@ -21,6 +21,31 @@ struct Candidate {
     score: i64,
 }
 
+fn normalize_tokens(text: &str) -> String {
+    analyze_terms(text).unwrap_or_default().join(" ")
+}
+
+fn build_search_text(info: &SessionInfo, user_text: &str, assistant_text: &str) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    for part in [
+        info.title.as_deref().unwrap_or(""),
+        user_text,
+        assistant_text,
+        info.cwd.as_deref().unwrap_or(""),
+        info.model.as_deref().unwrap_or(""),
+        info.provider.as_deref().unwrap_or(""),
+        &info.id,
+        &info.format,
+        &info.path.to_string_lossy(),
+    ] {
+        let norm = normalize_tokens(part);
+        if !norm.is_empty() {
+            parts.push(norm);
+        }
+    }
+    parts.join(" | ")
+}
+
 fn tokens_of(s: &str) -> Vec<String> {
     analyze_terms(s).unwrap_or_default()
 }
@@ -149,6 +174,7 @@ fn scan_all(
     source: &DirSchema,
     project: Option<&str>,
     query: Option<&TextQuery>,
+    with_text: bool,
 ) -> Result<Vec<Candidate>, ConvertError> {
     if source.files.is_empty() {
         return Err(ConvertError::NotFound(format!(
@@ -182,6 +208,10 @@ fn scan_all(
             },
             None => 0,
         };
+        let mut info = info;
+        if with_text {
+            info.search_text = Some(build_search_text(&info, &user_text, &assistant_text));
+        }
         out.push(Candidate { info, score });
     }
     Ok(out)
@@ -238,6 +268,7 @@ pub fn list_source(
     project: Option<&str>,
     query: Option<&str>,
     latest: bool,
+    with_text: bool,
 ) -> Result<Vec<SessionInfo>, ConvertError> {
     let parsed = match query {
         Some(q) => Some(parse_query(q).map_err(|e| ConvertError::Usage(e.to_string()))?),
@@ -253,7 +284,7 @@ pub fn list_source(
         }
     }
     if combined.is_empty() {
-        let mut rest = scan_all(source, project, parsed.as_ref())?;
+        let mut rest = scan_all(source, project, parsed.as_ref(), with_text)?;
         sort_candidates(&mut rest);
         combined = rest;
     } else {
@@ -318,7 +349,7 @@ pub fn resolve_source(
         Some(q) => Some(parse_query(q).map_err(|e| ConvertError::Usage(e.to_string()))?),
         None => None,
     };
-    let mut candidates = scan_all(source, project, parsed.as_ref())?;
+    let mut candidates = scan_all(source, project, parsed.as_ref(), false)?;
     if candidates.is_empty() {
         return Err(ConvertError::NotFound(match query {
             Some(q) => format!("no session in {} matches {q:?}", source.root.display()),

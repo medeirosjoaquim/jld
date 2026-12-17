@@ -141,6 +141,9 @@ pub struct ContextReport {
     pub resolution: ResolutionInfo,
     pub session: Option<SessionInfo>,
     pub centre: Option<HitInfo>,
+    /// Short `@…` ID of the centre turn at the current snapshot, when available.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub short_id: Option<String>,
     pub turns: Vec<Turn>,
     pub mode: Option<Mode>,
     pub notices: Vec<String>,
@@ -312,6 +315,7 @@ pub fn context(
             resolution,
             session: None,
             centre: None,
+            short_id: None,
             turns: Vec::new(),
             mode: None,
             notices,
@@ -430,6 +434,7 @@ pub fn context(
                 None,
                 &zone,
             )),
+            short_id: None,
             turns: Vec::new(),
             mode: None,
             notices,
@@ -550,12 +555,34 @@ pub fn context(
         truncated,
         parent_links,
     };
+    let mut centre_info = hit_info(
+        &project,
+        &collection,
+        current,
+        &centre_hit,
+        &centre_ev,
+        None,
+        &zone,
+    );
+    let short_id = crate::short::register_one(&project, current, &centre_info.reference)?;
+    centre_info.short_id = Some(short_id.clone());
+    let project_arg = crate::recall::project_arg_if_needed(req.cwd, &project.config.root);
+    let project_flag = project_arg
+        .as_deref()
+        .map(|p| {
+            format!(
+                " --project {}",
+                crate::recall::shell_quote(&p.to_string_lossy())
+            )
+        })
+        .unwrap_or_default();
     let next = (before < MAX_TURNS || after < MAX_TURNS).then(|| {
         format!(
-            "jld context {} --before {} --after {}",
-            reference.encode(),
+            "jld context {} --before {} --after {}{}",
+            short_id,
             (before * 2).clamp(DEFAULT_TURNS, MAX_TURNS),
-            (after * 2).clamp(DEFAULT_TURNS, MAX_TURNS)
+            (after * 2).clamp(DEFAULT_TURNS, MAX_TURNS),
+            project_flag
         )
     });
     Ok(ContextReport {
@@ -565,15 +592,8 @@ pub fn context(
         freshness: freshness(&state, current, !req.refresh, now),
         resolution,
         session: Some(session),
-        centre: Some(hit_info(
-            &project,
-            &collection,
-            current,
-            &centre_hit,
-            &centre_ev,
-            None,
-            &zone,
-        )),
+        centre: Some(centre_info),
+        short_id: Some(short_id),
         turns: window.into_iter().map(|i| turns[i].clone()).collect(),
         mode: Some(Mode {
             before: before_mode.to_owned(),
@@ -779,7 +799,12 @@ pub fn render_text(report: &ContextReport) -> String {
         }
     }
     if let Some(c) = &report.centre {
-        let _ = writeln!(out, "Reference {}", c.reference);
+        let shown = c
+            .short_id
+            .as_deref()
+            .or(report.short_id.as_deref())
+            .unwrap_or(&c.reference);
+        let _ = writeln!(out, "Reference {shown}");
     }
     if let Some(next) = &report.next {
         let _ = writeln!(out, "Expand    {next}");

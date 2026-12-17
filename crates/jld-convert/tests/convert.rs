@@ -126,6 +126,10 @@ fn converts_a_codex_session_and_checks_the_claude_code_format() {
         r.source.updated_at.as_deref(),
         Some("2026-11-02T10:05:00.000Z")
     );
+    assert_eq!(
+        r.source.last_activity_at.as_deref(),
+        Some("2026-11-02T10:00:01.400Z")
+    );
     assert_eq!(r.converted.user_messages, 2);
     assert_eq!(r.converted.assistant_messages, 2);
     assert_eq!(r.converted.tool_calls, 2);
@@ -486,4 +490,117 @@ fn falls_back_to_the_builtin_claude_code_profile_without_local_sessions() {
     );
     assert_eq!(r.check.sampled_sessions, 0);
     assert!(r.check.valid, "errors: {:?}", r.check.errors);
+}
+
+#[test]
+fn recorded_activity_time_is_preferred_and_updated_at_contract_is_preserved() {
+    use std::io::Write;
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+    let dir = tempfile::tempdir().unwrap();
+    let mtime = UNIX_EPOCH + Duration::from_secs(1_800_000_000);
+
+    let pi_path = dir.path().join("pi.jsonl");
+    let pi_lines = [
+        serde_json::json!({
+            "type": "session", "id": "p1", "cwd": "/work/demo",
+            "timestamp": "2026-12-03T09:00:00.000Z", "version": 3
+        }),
+        serde_json::json!({
+            "type": "message", "id": "m1", "parentId": null,
+            "timestamp": "2026-12-03T09:01:00.000Z",
+            "message": {"role": "user", "content": "Start", "timestamp": "2026-12-03T09:01:00.000Z"}
+        }),
+        serde_json::json!({
+            "type": "message", "id": "m2", "parentId": "m1",
+            "timestamp": "2026-12-10T09:37:00.000Z",
+            "message": {"role": "assistant", "content": "Done", "timestamp": "2026-12-10T09:37:00.000Z"}
+        }),
+    ];
+    {
+        let mut f = fs::File::create(&pi_path).unwrap();
+        for line in &pi_lines {
+            writeln!(f, "{line}").unwrap();
+        }
+        f.set_modified(mtime).unwrap();
+    }
+    let (pi_info, _, _) = jld_convert::pi::scan_session(&pi_path).unwrap();
+    assert_eq!(
+        pi_info.last_activity_at.as_deref(),
+        Some("2026-12-10T09:37:00.000Z")
+    );
+    assert_eq!(
+        pi_info.updated_at.as_deref(),
+        Some("2027-01-15T08:00:00.000Z"),
+        "existing updated_at contract stays the file modification time"
+    );
+    let (pi_transcript_info, _) = {
+        let t = jld_convert::pi::read_session(&pi_path, false).unwrap();
+        (t.info, ())
+    };
+    assert_eq!(
+        pi_transcript_info.last_activity_at,
+        pi_info.last_activity_at
+    );
+
+    // Missing/malformed conversation timestamps fall back to file mtime via updated_at.
+    let fallback_path = dir.path().join("fallback.jsonl");
+    fs::write(
+        &fallback_path,
+        format!(
+            "{}\n{}\n",
+            serde_json::json!({"type": "session", "id": "p2", "cwd": "/work/demo", "timestamp": "bad", "version": 3}),
+            serde_json::json!({
+                "type": "message", "id": "m1", "parentId": null, "timestamp": "not-a-time",
+                "message": {"role": "user", "content": "No timestamps"}
+            })
+        ),
+    )
+    .unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&fallback_path)
+        .unwrap()
+        .set_modified(mtime)
+        .unwrap();
+    let (fallback, _, _) = jld_convert::pi::scan_session(&fallback_path).unwrap();
+    assert_eq!(fallback.last_activity_at, None);
+    assert_eq!(
+        fallback.updated_at.as_deref(),
+        Some("2027-01-15T08:00:00.000Z")
+    );
+
+    // Claude Code uses the latest valid conversation entry timestamp as well.
+    let claude_path = dir.path().join("claude.jsonl");
+    let claude_lines = [
+        serde_json::json!({
+            "type": "user", "uuid": "u1", "parentUuid": null, "sessionId": "c1",
+            "cwd": "/work/demo", "timestamp": "2026-12-05T22:00:00.000Z",
+            "message": {"role": "user", "content": "Start"}
+        }),
+        serde_json::json!({
+            "type": "assistant", "uuid": "a1", "parentUuid": "u1", "sessionId": "c1",
+            "cwd": "/work/demo", "timestamp": "2026-12-05T22:00:12.000Z",
+            "message": {"role": "assistant", "content": [{"type": "text", "text": "Done"}]}
+        }),
+    ];
+    {
+        let mut f = fs::File::create(&claude_path).unwrap();
+        for line in &claude_lines {
+            writeln!(f, "{line}").unwrap();
+        }
+        f.set_modified(mtime).unwrap();
+    }
+    let (claude_info, _, _) = jld_convert::claude::scan_session(&claude_path).unwrap();
+    assert_eq!(
+        claude_info.last_activity_at.as_deref(),
+        Some("2026-12-05T22:00:12.000Z")
+    );
+    assert_eq!(
+        claude_info.updated_at.as_deref(),
+        Some("2027-01-15T08:00:00.000Z")
+    );
+
+    // Timestamp formatting helper remains deterministic.
+    let _ = SystemTime::now();
 }

@@ -1937,6 +1937,11 @@ fn read_records(
     info.provider = provider;
     info.title = title.or(first_user);
     info.started_at = started_at.or_else(|| created_ms.map(format_rfc3339_millis));
+    info.last_activity_at = items
+        .iter()
+        .filter_map(|i| i.time_ms)
+        .max()
+        .map(format_rfc3339_millis);
     Ok(Transcript {
         info,
         created_ms,

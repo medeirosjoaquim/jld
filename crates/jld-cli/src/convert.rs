@@ -37,6 +37,7 @@ fn request(a: &ConvertArgs) -> ConvertRequest {
         project: a.project.clone(),
         latest: a.latest,
         session_id: a.session_id.clone(),
+        with_search_text: a.with_search_text,
         stdout: a.stdout,
         dry_run: a.dry_run,
         force: a.force,

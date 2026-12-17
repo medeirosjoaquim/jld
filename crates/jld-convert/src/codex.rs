@@ -328,9 +328,11 @@ fn base_info(path: &Path, md: &fs::Metadata, index: &HashMap<String, IndexEntry>
         cwd: None,
         model: None,
         provider: None,
+        search_text: None,
         path: path.to_path_buf(),
         started_at: None,
         updated_at: mtime.map(jld_core::datetime::format_rfc3339_millis),
+        last_activity_at: None,
         updated_ms: mtime,
     };
     if let Some(entry) = index.get(&info.id.to_ascii_lowercase()) {
@@ -375,6 +377,7 @@ pub(crate) fn scan_session(
     let mut meta_cwd: Option<String> = None;
     let mut meta_started: Option<String> = None;
     let mut model: Option<String> = None;
+    let mut last_activity_ms: Option<i64> = None;
     loop {
         buf.clear();
         let n = reader
@@ -437,7 +440,27 @@ pub(crate) fn scan_session(
             "response_item" => {
                 saw_codex = true;
                 let Some(p) = payload else { continue };
-                if p.get("type").and_then(Value::as_str) != Some("message") {
+                let ptype = p.get("type").and_then(Value::as_str).unwrap_or("");
+                let is_conv = match ptype {
+                    "message" => matches!(
+                        p.get("role").and_then(Value::as_str),
+                        Some("user" | "assistant")
+                    ),
+                    "custom_tool_call"
+                    | "function_call"
+                    | "custom_tool_call_output"
+                    | "function_call_output" => true,
+                    _ => false,
+                };
+                if is_conv
+                    && let Some(ms) = obj
+                        .get("timestamp")
+                        .and_then(Value::as_str)
+                        .and_then(parse_rfc3339_millis)
+                {
+                    last_activity_ms = Some(last_activity_ms.map_or(ms, |prev| prev.max(ms)));
+                }
+                if ptype != "message" {
                     continue;
                 }
                 let role = p.get("role").and_then(Value::as_str).unwrap_or("");
@@ -483,6 +506,7 @@ pub(crate) fn scan_session(
     if info.title.is_none() {
         info.title = first_user;
     }
+    info.last_activity_at = last_activity_ms.map(jld_core::datetime::format_rfc3339_millis);
     Ok(Scanned {
         info,
         user_text,
@@ -706,6 +730,11 @@ pub fn read_session(path: &Path) -> Result<Transcript, ConvertError> {
     info.updated_ms = file_mtime_ms(&md);
     info.updated_at = info
         .updated_ms
+        .map(jld_core::datetime::format_rfc3339_millis);
+    info.last_activity_at = items
+        .iter()
+        .filter_map(|i| i.time_ms)
+        .max()
         .map(jld_core::datetime::format_rfc3339_millis);
     Ok(Transcript {
         info,

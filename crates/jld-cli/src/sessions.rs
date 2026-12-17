@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use jld_core::error::ErrorKind;
 use jld_recall::context as ctx;
-use jld_recall::recall::render_text;
+use jld_recall::recall::render_text_with_project;
 use jld_recall::{
     ApprovalInfo, ContextReport, ContextRequest, Locations, Project, ProjectConfig, RecallError,
     RecallReport, RecallRequest, Sort, SourceConfig, demo, refresh,
@@ -270,7 +270,12 @@ pub fn recall(a: &RecallArgs, out: &mut dyn Write) -> Result {
     if a.json {
         print_json(out, &report)
     } else {
-        print_lines(out, &render_text(&report))?;
+        let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        let project_arg = jld_recall::recall::project_arg_if_needed(&cwd, &report.project.root);
+        print_lines(
+            out,
+            &render_text_with_project(&report, project_arg.as_deref()),
+        )?;
         Ok(Outcome::Done)
     }
 }
@@ -282,10 +287,21 @@ pub fn recall(a: &RecallArgs, out: &mut dyn Write) -> Result {
 pub fn context(a: &ContextArgs, out: &mut dyn Write) -> Result {
     let locs = Locations::new()?;
     let progress = StderrProgress { quiet: a.json };
-    let is_ref = jld_recall::reference::is_reference(&a.reference);
+    let raw = a.reference.trim();
+    let is_short = raw.starts_with('@');
+    let is_ref = jld_recall::reference::is_reference(raw);
+    // Short IDs are scoped to the approved project (--project or cwd) and its current
+    // snapshot; resolve them to a strict full reference before opening context.
+    let resolved_short = if is_short {
+        let root = root_of(&a.target)?;
+        Some(jld_recall::short::resolve(&locs, &root, raw).map_err(from_recall)?)
+    } else {
+        None
+    };
+    let reference_text = resolved_short.as_deref().unwrap_or(raw);
     let req = ContextRequest {
-        reference: is_ref.then_some(a.reference.as_str()),
-        id: (!is_ref).then_some(a.reference.as_str()),
+        reference: (is_ref || is_short).then_some(reference_text),
+        id: (!is_ref && !is_short).then_some(raw),
         project: a.target.project.as_deref(),
         cwd: Path::new("."),
         before: usize::from(a.before),
@@ -788,7 +804,12 @@ fn println_demo(
             .join(", ")
     )?;
     writeln!(out)?;
-    print_lines(out, &render_text(report))?;
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let project_arg = jld_recall::recall::project_arg_if_needed(&cwd, &report.project.root);
+    print_lines(
+        out,
+        &render_text_with_project(report, project_arg.as_deref()),
+    )?;
     writeln!(out)?;
     writeln!(
         out,

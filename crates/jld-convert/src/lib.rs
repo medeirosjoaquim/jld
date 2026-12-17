@@ -48,10 +48,17 @@ pub struct SessionInfo {
     pub provider: Option<String>,
     pub path: PathBuf,
     pub started_at: Option<String>,
+    /// Existing catalog recency field (file modification time, or the Codex index timestamp).
     pub updated_at: Option<String>,
+    /// Latest valid conversation event time; preferences should use this before `updated_at`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_activity_at: Option<String>,
     /// Sort key; not part of the JSON report.
     #[serde(skip)]
     pub updated_ms: Option<i64>,
+    /// Normalized visible text for local filtering (`--list --with-search-text`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub search_text: Option<String>,
 }
 
 /// What was written into the target transcript.
@@ -162,6 +169,8 @@ pub struct ConvertRequest {
     pub latest: bool,
     /// Target session id (UUID); a fresh UUID by default.
     pub session_id: Option<String>,
+    /// Include normalized visible search text in `list_sessions` results.
+    pub with_search_text: bool,
     /// Emit JSONL on stdout instead of writing a file.
     pub stdout: bool,
     /// Check everything but do not write a file.
@@ -191,6 +200,7 @@ impl Default for ConvertRequest {
             project: None,
             latest: false,
             session_id: None,
+            with_search_text: false,
             stdout: false,
             dry_run: false,
             force: false,
@@ -416,6 +426,7 @@ pub fn list_sessions(req: &ConvertRequest) -> Result<Vec<SessionInfo>, ConvertEr
         project.as_deref(),
         req.query.as_deref(),
         req.latest,
+        req.with_search_text,
     )
 }
 
@@ -499,6 +510,9 @@ pub fn convert(req: &ConvertRequest) -> Result<Conversion, ConvertError> {
     if selection.info.updated_at.is_some() {
         transcript.info.updated_at = selection.info.updated_at.clone();
         transcript.info.updated_ms = selection.info.updated_ms;
+    }
+    if selection.info.last_activity_at.is_some() {
+        transcript.info.last_activity_at = selection.info.last_activity_at.clone();
     }
     if transcript.info.format.is_empty() {
         transcript.info.format = source.info.format.clone();
