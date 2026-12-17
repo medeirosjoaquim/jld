@@ -1,0 +1,240 @@
+
+===== 80x24 initial (real synthetic catalog) =====
+ JLD  Sessions                                                  5 · All sources
+────────────────────────────────────────────────────────────────────────────────
+  Dec 11
+ › Also check the billing migration lock settings.
+   14:01 · pi · work/shop · 2 messages
+  Dec 10
+   The migration lock timed out again on the December migration. What finally …
+   09:37 · pi · work/shop
+  Dec 5
+   The migration lock timed out last night on the shop database. Can you fix i…
+   22:00 · Claude · work/shop
+   We rolled back the migration lock change in this shop project; it was not t…
+   16:01 · pi · other/shop
+  Dec 3
+   Run the December migration for the shop database.
+   09:11 · pi · work/shop
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Find  Search titles and messages…                               Tab [All] Here
+ ──────────────────────────────────────────────────────────────────────────────
+ First   You: Also check the billing migration lock settings.
+ Last    Assistant: The billing migration uses a shorter lock; nothing to cha…
+
+ Enter Inspect F1 Help F4 Sources Ctrl+G Migrate ↑↓ Select
+
+===== 80x24 here (real synthetic catalog) =====
+ JLD  Sessions                                           4 · All sources · Here
+────────────────────────────────────────────────────────────────────────────────
+  Dec 11
+ › Also check the billing migration lock settings.
+   14:01 · pi · shop · 2 messages
+  Dec 10
+   The migration lock timed out again on the December migration. What finally …
+   09:37 · pi · shop
+  Dec 5
+   The migration lock timed out last night on the shop database. Can you fix i…
+   22:00 · Claude · shop
+  Dec 3
+   Run the December migration for the shop database.
+   09:11 · pi · shop
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Find  Search titles and messages…                               Tab All [Here]
+ ──────────────────────────────────────────────────────────────────────────────
+ First   You: Also check the billing migration lock settings.
+ Last    Assistant: The billing migration uses a shorter lock; nothing to cha…
+
+ Enter Inspect F1 Help F4 Sources Ctrl+G Migrate ↑↓ Select
+
+===== 80x24 query (real synthetic catalog) =====
+ JLD  Sessions                                             5 of 5 · All sources
+────────────────────────────────────────────────────────────────────────────────
+ › The migration lock timed out again on the December migration. What finally …
+   Dec 10, 2026 09:37 · pi · work/shop · 5 messages
+   We rolled back the migration lock change in this shop project; it was not t…
+   Dec 5, 2026 16:01 · pi · other/shop
+   Also check the billing migration lock settings.
+   Dec 11, 2026 14:01 · pi · work/shop
+   Run the December migration for the shop database.
+   Dec 3, 2026 09:11 · pi · work/shop
+   The migration lock timed out last night on the shop database. Can you fix i…
+   Dec 5, 2026 22:00 · Claude · work/shop
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Find  migration lock                                            Tab [All] Here
+ ──────────────────────────────────────────────────────────────────────────────
+ Match   You: The migration lock timed out again on the December migration. W…
+ Context Assistant: Raising the lock timeout would not have helped: the backf…
+ Last    Assistant: Migration completed in 4 minutes with the chunked backfil…
+ Enter Inspect F1 Help F4 Sources Ctrl+G Migrate ↑↓ Select Esc Clear
+
+===== 80x24 inspect (real synthetic catalog) =====
+ JLD  Inspect                                              5 of 5 · All sources
+────────────────────────────────────────────────────────────────────────────────
+ Inspect · The migration lock timed out again on the December migration. What …
+ pi · Match 1 of 3
+ › You
+   The migration lock timed out again on the December migration. What finally
+   fixed this last week?
+
+ Assistant
+   Raising the lock timeout would not have helped: the backfill held the lock
+   across the entire batch. The fix is to split it into chunks of 1000 so the
+   lock is released between chunks.
+
+ › Assistant
+   I'll run the migration in smaller chunks so no batch holds the lock for the
+   whole run.
+
+ Tool bash
+
+ › Assistant
+   Migration completed in 4 minutes with the chunked backfill and no lock
+   timeout. I'll make --chunk-size the default.
+
+ F1 Help ↑↓ Scroll Ctrl+G Migrate n/N Match Esc Back i Info
+
+===== 130x32 initial (real synthetic catalog) =====
+ JLD  Sessions                                                                                                    5 · All sources
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Dec 11                                                   │ Also check the billing migration lock settings.
+ › Also check the billing migration lock settings.         │ pi · Conversation · 1 malformed line skipped
+   14:01 · pi · work/shop · 2 messages                     │ You
+  Dec 10                                                   │   Also check the billing migration lock settings.
+   The migration lock timed out again on the December migr…│
+   09:37 · pi · work/shop                                  │ Assistant
+  Dec 5                                                    │   The billing migration uses a shorter lock; nothing to change.
+   The migration lock timed out last night on the shop dat…│
+   22:00 · Claude · work/shop                              │
+   We rolled back the migration lock change in this shop p…│
+   16:01 · pi · other/shop                                 │
+  Dec 3                                                    │
+   Run the December migration for the shop database.       │
+   09:11 · pi · work/shop                                  │
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+ ──────────────────────────────────────────────────────────│
+ Find  Search titles and messages…           Tab [All] Here│
+ ──────────────────────────────────────────────────────────│
+ First   You: Also check the billing migration lock setti… │
+ Last    Assistant: The billing migration uses a shorter … │
+                                                           │
+ Enter Inspect F1 Help F4 Sources Ctrl+G Migrate ↑↓ Select Tab All/Here
+
+===== 130x32 here (real synthetic catalog) =====
+ JLD  Sessions                                                                                             4 · All sources · Here
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Dec 11                                                   │ Also check the billing migration lock settings.
+ › Also check the billing migration lock settings.         │ pi · Conversation · 1 malformed line skipped
+   14:01 · pi · shop · 2 messages                          │ You
+  Dec 10                                                   │   Also check the billing migration lock settings.
+   The migration lock timed out again on the December migr…│
+   09:37 · pi · shop                                       │ Assistant
+  Dec 5                                                    │   The billing migration uses a shorter lock; nothing to change.
+   The migration lock timed out last night on the shop dat…│
+   22:00 · Claude · shop                                   │
+  Dec 3                                                    │
+   Run the December migration for the shop database.       │
+   09:11 · pi · shop                                       │
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+ ──────────────────────────────────────────────────────────│
+ Find  Search titles and messages…           Tab All [Here]│
+ ──────────────────────────────────────────────────────────│
+ First   You: Also check the billing migration lock setti… │
+ Last    Assistant: The billing migration uses a shorter … │
+                                                           │
+ Enter Inspect F1 Help F4 Sources Ctrl+G Migrate ↑↓ Select Tab All/Here
+
+===== 130x32 query (real synthetic catalog) =====
+ JLD  Sessions                                                                                               5 of 5 · All sources
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ › The migration lock timed out again on the December migr…│ The migration lock timed out again on the December migration. What …
+   Dec 10, 2026 09:37 · pi · work/shop · 5 messages        │ pi · Match 1 of 3
+   We rolled back the migration lock change in this shop p…│ › You
+   Dec 5, 2026 16:01 · pi · other/shop                     │   The migration lock timed out again on the December migration. What
+   Also check the billing migration lock settings.         │   finally fixed this last week?
+   Dec 11, 2026 14:01 · pi · work/shop                     │
+   Run the December migration for the shop database.       │ Assistant
+   Dec 3, 2026 09:11 · pi · work/shop                      │   Raising the lock timeout would not have helped: the backfill held
+   The migration lock timed out last night on the shop dat…│   the lock across the entire batch. The fix is to split it into
+   Dec 5, 2026 22:00 · Claude · work/shop                  │   chunks of 1000 so the lock is released between chunks.
+                                                           │
+                                                           │ › Assistant
+                                                           │   I'll run the migration in smaller chunks so no batch holds the
+                                                           │   lock for the whole run.
+                                                           │
+                                                           │ Tool bash
+                                                           │
+                                                           │ › Assistant
+                                                           │   Migration completed in 4 minutes with the chunked backfill and no
+                                                           │   lock timeout. I'll make --chunk-size the default.
+                                                           │
+                                                           │ You
+                                                           │   Great, ship it.
+ ──────────────────────────────────────────────────────────│
+ Find  migration lock                        Tab [All] Here│
+ ──────────────────────────────────────────────────────────│
+ Match   You: The migration lock timed out again on the D… │
+ Context Assistant: Raising the lock timeout would not ha… │
+ Last    Assistant: Migration completed in 4 minutes with… │
+ Enter Inspect F1 Help F4 Sources Ctrl+G Migrate ↑↓ Select Tab All/Here Esc Clear
+
+===== 130x32 inspect (real synthetic catalog) =====
+ JLD  Inspect                                                                                                5 of 5 · All sources
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ › The migration lock timed out again on the December migr…│ Inspect · The migration lock timed out again on the December migrat…
+   Dec 10, 2026 09:37 · pi · work/shop · 5 messages        │ pi · Match 1 of 3
+   We rolled back the migration lock change in this shop p…│ › You
+   Dec 5, 2026 16:01 · pi · other/shop                     │   The migration lock timed out again on the December migration. What
+   Also check the billing migration lock settings.         │   finally fixed this last week?
+   Dec 11, 2026 14:01 · pi · work/shop                     │
+   Run the December migration for the shop database.       │ Assistant
+   Dec 3, 2026 09:11 · pi · work/shop                      │   Raising the lock timeout would not have helped: the backfill held
+   The migration lock timed out last night on the shop dat…│   the lock across the entire batch. The fix is to split it into
+   Dec 5, 2026 22:00 · Claude · work/shop                  │   chunks of 1000 so the lock is released between chunks.
+                                                           │
+                                                           │ › Assistant
+                                                           │   I'll run the migration in smaller chunks so no batch holds the
+                                                           │   lock for the whole run.
+                                                           │
+                                                           │ Tool bash
+                                                           │
+                                                           │ › Assistant
+                                                           │   Migration completed in 4 minutes with the chunked backfill and no
+                                                           │   lock timeout. I'll make --chunk-size the default.
+                                                           │
+                                                           │ You
+                                                           │   Great, ship it.
+ ──────────────────────────────────────────────────────────│
+ Find  migration lock                        Tab [All] Here│
+ ──────────────────────────────────────────────────────────│
+ Match   You: The migration lock timed out again on the D… │
+ Context Assistant: Raising the lock timeout would not ha… │
+ Last    Assistant: Migration completed in 4 minutes with… │
+ F1 Help ↑↓ Scroll Ctrl+G Migrate n/N Match Esc Back i Info

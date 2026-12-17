@@ -1,0 +1,274 @@
+
+===== 48x10 =====
+ JLD  Sessions                  3 · All sources
+────────────────────────────────────────────────
+ Find  Search titles and messages…
+ › Recover migration after timeout
+   Investigate billing migration lock
+   Retry the database backfill
+
+
+
+ Enter Inspect F1 Help F4 Sources
+
+===== 64x16 =====
+ JLD  Sessions                                  3 · All sources
+────────────────────────────────────────────────────────────────
+  Today
+ › Recover migration after timeout
+   09:36 · pi
+   Investigate billing migration lock
+   08:40 · Claude
+  Dec 14
+   Retry the database backfill
+   17:12 · Codex
+
+ ──────────────────────────────────────────────────────────────
+ Find  Search titles and messages…
+ ──────────────────────────────────────────────────────────────
+ First   You: The migration lock timed out again on the Decemb…
+ Enter Inspect F1 Help F4 Sources Ctrl+G Migrate
+
+===== 80x24 =====
+ JLD  Sessions                                                  3 · All sources
+────────────────────────────────────────────────────────────────────────────────
+  Today
+ › Recover migration after timeout
+   09:36 · pi · shop · 5 messages
+   Investigate billing migration lock
+   08:40 · Claude · billing · 3 messages
+  Dec 14
+   Retry the database backfill
+   17:12 · Codex · shop · 2 messages
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Find  Search titles and messages…
+ ──────────────────────────────────────────────────────────────────────────────
+ First   You: The migration lock timed out again on the December migration. Wh…
+ Last    Assistant: Migration completed in 4 minutes with the chunked backfill…
+
+ Enter Inspect F1 Help F4 Sources Ctrl+G Migrate ↑↓ Select
+
+===== 119x30 =====
+ JLD  Sessions                                                                                         3 · All sources
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Today
+ › Recover migration after timeout
+   09:36 · pi · shop · 5 messages
+   Investigate billing migration lock
+   08:40 · Claude · billing · 3 messages
+  Dec 14
+   Retry the database backfill
+   17:12 · Codex · shop · 2 messages
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Find  Search titles and messages…
+ ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ First   You: The migration lock timed out again on the December migration. What finally fixed this last week?
+ Last    Assistant: Migration completed in 4 minutes with the chunked backfill and no lock timeout.
+
+ Enter Inspect F1 Help F4 Sources Ctrl+G Migrate ↑↓ Select
+
+===== 120x30 =====
+ JLD  Sessions                                                                                          3 · All sources
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Today                                                │ Recover migration after timeout
+ › Recover migration after timeout                     │ pi · Conversation
+   09:36 · pi · shop · 5 messages                      │ You
+   Investigate billing migration lock                  │   The migration lock timed out again on the December
+   08:40 · Claude · billing · 3 messages               │   migration. What finally fixed this last week?
+  Dec 14                                               │
+   Retry the database backfill                         │ Assistant
+   17:12 · Codex · shop · 2 messages                   │   Raising the lock timeout would not have helped. The fix is
+                                                       │   to split it into chunks of 1000 so the lock is released
+                                                       │   between chunks.
+                                                       │
+                                                       │ Tool bash
+                                                       │
+                                                       │ Assistant
+                                                       │   Migration completed in 4 minutes with the chunked backfill
+                                                       │   and no lock timeout.
+                                                       │
+                                                       │ You
+                                                       │   Great, ship it.
+                                                       │
+                                                       │
+ ──────────────────────────────────────────────────────│
+ Find  Search titles and messages…                     │
+ ──────────────────────────────────────────────────────│
+ First   You: The migration lock timed out again on th…│
+ Last    Assistant: Migration completed in 4 minutes w…│
+                                                       │
+ Enter Inspect F1 Help F4 Sources Ctrl+G Migrate ↑↓ Select
+
+===== 130x32 =====
+ JLD  Sessions                                                                                                    3 · All sources
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Today                                                    │ Recover migration after timeout
+ › Recover migration after timeout                         │ pi · Conversation
+   09:36 · pi · shop · 5 messages                          │ You
+   Investigate billing migration lock                      │   The migration lock timed out again on the December migration. What
+   08:40 · Claude · billing · 3 messages                   │   finally fixed this last week?
+  Dec 14                                                   │
+   Retry the database backfill                             │ Assistant
+   17:12 · Codex · shop · 2 messages                       │   Raising the lock timeout would not have helped. The fix is to
+                                                           │   split it into chunks of 1000 so the lock is released between
+                                                           │   chunks.
+                                                           │
+                                                           │ Tool bash
+                                                           │
+                                                           │ Assistant
+                                                           │   Migration completed in 4 minutes with the chunked backfill and no
+                                                           │   lock timeout.
+                                                           │
+                                                           │ You
+                                                           │   Great, ship it.
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+ ──────────────────────────────────────────────────────────│
+ Find  Search titles and messages…                         │
+ ──────────────────────────────────────────────────────────│
+ First   You: The migration lock timed out again on the De…│
+ Last    Assistant: Migration completed in 4 minutes with …│
+                                                           │
+ Enter Inspect F1 Help F4 Sources Ctrl+G Migrate ↑↓ Select
+
+===== 80x24 query =====
+ JLD  Sessions                                             2 of 3 · All sources
+────────────────────────────────────────────────────────────────────────────────
+ › Recover migration after timeout
+   09:36 · pi · shop · 5 messages
+   Investigate billing migration lock
+   08:40 · Claude · billing · 3 messages
+
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Find  migration lock
+ ──────────────────────────────────────────────────────────────────────────────
+ Match   You: The migration lock timed out again on the December migration. Wh…
+ Context Assistant: Raising the lock timeout would not have helped. The fix is…
+ Last    Assistant: Migration completed in 4 minutes with the chunked backfill…
+ Enter Inspect F1 Help F4 Sources Ctrl+G Migrate ↑↓ Select Esc Clear
+
+===== 80x24 inspect =====
+ JLD  Inspect                                              2 of 3 · All sources
+────────────────────────────────────────────────────────────────────────────────
+ Inspect · Recover migration after timeout
+ pi · Match 1 of 2
+ › You
+   The migration lock timed out again on the December migration. What finally
+   fixed this last week?
+
+ Assistant
+   Raising the lock timeout would not have helped. The fix is to split it into
+   chunks of 1000 so the lock is released between chunks.
+
+ Tool bash
+
+ › Assistant
+   Migration completed in 4 minutes with the chunked backfill and no lock
+   timeout.
+
+ You
+   Great, ship it.
+
+
+
+ F1 Help ↑↓ Scroll Ctrl+G Migrate n/N Match Esc Back i Info
+
+===== 130x32 query =====
+ JLD  Sessions                                                                                               2 of 3 · All sources
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ › Recover migration after timeout                         │ Recover migration after timeout
+   09:36 · pi · shop · 5 messages                          │ pi · Match 1 of 2
+   Investigate billing migration lock                      │ › You
+   08:40 · Claude · billing · 3 messages                   │   The migration lock timed out again on the December migration. What
+                                                           │   finally fixed this last week?
+                                                           │
+                                                           │ Assistant
+                                                           │   Raising the lock timeout would not have helped. The fix is to
+                                                           │   split it into chunks of 1000 so the lock is released between
+                                                           │   chunks.
+                                                           │
+                                                           │ Tool bash
+                                                           │
+                                                           │ › Assistant
+                                                           │   Migration completed in 4 minutes with the chunked backfill and no
+                                                           │   lock timeout.
+                                                           │
+                                                           │ You
+                                                           │   Great, ship it.
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+ ──────────────────────────────────────────────────────────│
+ Find  migration lock                                      │
+ ──────────────────────────────────────────────────────────│
+ Match   You: The migration lock timed out again on the De…│
+ Context Assistant: Raising the lock timeout would not hav…│
+ Last    Assistant: Migration completed in 4 minutes with …│
+ Enter Inspect F1 Help F4 Sources Ctrl+G Migrate ↑↓ Select Esc Clear
+
+===== 130x32 inspect =====
+ JLD  Inspect                                                                                                2 of 3 · All sources
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ › Recover migration after timeout                         │ Inspect · Recover migration after timeout
+   09:36 · pi · shop · 5 messages                          │ pi · Match 1 of 2
+   Investigate billing migration lock                      │ › You
+   08:40 · Claude · billing · 3 messages                   │   The migration lock timed out again on the December migration. What
+                                                           │   finally fixed this last week?
+                                                           │
+                                                           │ Assistant
+                                                           │   Raising the lock timeout would not have helped. The fix is to
+                                                           │   split it into chunks of 1000 so the lock is released between
+                                                           │   chunks.
+                                                           │
+                                                           │ Tool bash
+                                                           │
+                                                           │ › Assistant
+                                                           │   Migration completed in 4 minutes with the chunked backfill and no
+                                                           │   lock timeout.
+                                                           │
+                                                           │ You
+                                                           │   Great, ship it.
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+ ──────────────────────────────────────────────────────────│
+ Find  migration lock                                      │
+ ──────────────────────────────────────────────────────────│
+ Match   You: The migration lock timed out again on the De…│
+ Context Assistant: Raising the lock timeout would not hav…│
+ Last    Assistant: Migration completed in 4 minutes with …│
+ F1 Help ↑↓ Scroll Ctrl+G Migrate n/N Match Esc Back i Info

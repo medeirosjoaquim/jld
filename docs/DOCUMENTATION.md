@@ -32,38 +32,50 @@ to inspect:
 
 ```text
 ~/work/shop $ jld recall "migration lock"
-Project   ~/work/shop
-2 matching sessions · checked just now · 1 malformed line skipped
-1  Dec 10 · pi · 3 matches · sessions/2026-12-10T09-30-00-000Z_s3.jsonl:2
-   You        The migration lock timed out again on the December migration. What finally fixed this last week?
-   Reference  jldref1.eyJ2Ijox…
-   Open       jld context jldref1.eyJ2Ijox… --before 2 --after 4
-2  Dec  3 · pi · 5 matches · sessions/2026-12-03T09-00-00-000Z_s1.jsonl:4
+Project   shop (~/work/shop)
+4 matching sessions · checked just now
+Note      1 malformed line(s) were skipped
+1  Dec 10 09:36 · pi · 3 matches · sessions/2026-12-10T09-30-00-000Z_s3.jsonl:6
+   Assistant  Migration completed in 4 minutes with the chunked backfill and no lock timeout. I'll make --chunk-size the default.
+   Nearby     Tool bash → ok
+   Nearby     You Great, ship it.
+   Open       jld context @34f274
+2  Dec 11 14:00 · pi · 2 matches · sessions/2026-12-11T14-00-00-000Z_s5.jsonl:2
+   You        Also check the billing migration lock settings.
+   Open       jld context @4d1642
+3  Dec  5 22:00 · claude-code · 2 matches · claude-code/s4.jsonl:2
+   You        The migration lock timed out last night on the shop database. Can you fix it?
+   Nearby     Tool Bash → error
+   Open       jld context @a55149
+4  Dec  3 09:01 · pi · 5 matches · sessions/2026-12-03T09-00-00-000Z_s1.jsonl:4
    Assistant  I'll run the migration in smaller chunks so no batch holds the lock for the whole run.
-   Reference  jldref1.eyJ2Ijox…
-   Open       jld context jldref1.eyJ2Ijox… --before 2 --after 4
-Next      jld context jldref1.eyJ2Ijox… --before 2 --after 4
+   Nearby     Assistant Running bin/migrate --all now.
+   Nearby     Tool bash → error
+   Nearby     You Run the December migration for the shop database.
+   Open       jld context @bceae5
 
-~/work/shop $ jld context jldref1.eyJ2Ijox… --before 2 --after 4
+~/work/shop $ jld context @34f274
 Project   shop (~/work/shop)
 Record    pi · line 6 · session s3
-Snapshot  7 · reference is current · sources not checked (last snapshot)
+File      sessions/2026-12-10T09-30-00-000Z_s3.jsonl
+Snapshot  1 · reference is current · sources not checked (last snapshot)
 Session   s3 · 7 of 7 events · parent links recorded
 Window    before: parent links · after: parent links
       4  Dec 10 09:32 UTC Assistant      I'll run the migration in smaller chunks so no batch holds the lock for the whole run.
+              4                tool call → call
       5  Dec 10 09:36 UTC Tool bash →    ✓ ok
->     6  Dec 10 09:36 UTC Assistant      Migration completed in 4 minutes with the chunked backfill and no lock timeout.
+>     6  Dec 10 09:36 UTC Assistant      Migration completed in 4 minutes with the chunked backfill and no lock timeout. I'll make --chunk-size the default.
       7  Dec 10 09:37 UTC You            Great, ship it.
-Reference jldref1.eyJ2Ijox…
-Expand    jld context jldref1.eyJ2Ijox… --before 4 --after 8
+Reference @34f274
+Expand    jld context @34f274 --before 4 --after 4
 ```
 
 ### Commands
 
 | Command | What it does |
 | --- | --- |
-| `jld recall [QUERY]` | From the project directory (or `--project DIR`): check the approved sources for changes, index them, list the matching **sessions** best first with a match-centered excerpt, a copyable reference and the `context` command. |
-| `jld context REF` | The turns around a record: who said what, in order; parent links followed where recorded, fallbacks labelled. Accepts a `jldref1.…` reference, or a record ID with `--project`. |
+| `jld recall [QUERY]` | From the project directory (or `--project DIR`): check the approved sources for changes, index them, list the matching **sessions** best first by evidence-bearing outcomes with a match-centered excerpt, nearby non-matching confirming context, and one short copyable `jld context @…` command per result. Full `jldref1.…` references remain in `--json`. |
+| `jld context REF` | The turns around a record: who said what, in order; parent links followed where recorded, fallbacks labelled. Accepts a short `@…` ID (resolved strictly against the approved project and its current snapshot; ambiguous, revoked or stale lookups are rejected with an actionable message), a full `jldref1.…` reference, or a record ID with `--project`. |
 | `jld project list` | Approved projects: name, root, key, sources, bytes. |
 | `jld project show` | Approval, storage, budget, cutoff, last refresh, per-source coverage and what searches will miss. |
 | `jld project add --project DIR [--source DIR --format F]… [--no-discover] [--budget SIZE] [--cutoff DATE] [--include-tool-output SRC]` | Approve without a prompt — the copyable setup command. |
@@ -83,9 +95,18 @@ notices go to stderr), `--yes` (approve a first run without prompting).
 sources first; off by default because a reference names its snapshot), `--json`.
 
 Exit codes are the [same vocabulary](#113-exit-codes): `2` usage (bad filters, unknown
-source, unapproved project in a noninteractive run — with the copyable `jld project add …`),
-`3` unavailable (never indexed, unknown project), `4` I/O or a failed refresh, `0` otherwise
-— including *no matches*, which the output states explicitly with a suggested next action.
+source, ambiguous short ID, unapproved project in a noninteractive run — with the copyable
+`jld project add …`), `3` unavailable (never indexed, unknown project, stale or revoked short
+ID), `4` I/O or a failed refresh, `0` otherwise — including *no matches*, which the output
+states explicitly with a suggested next action.
+
+Short IDs live in a small per-project ledger (`$XDG_CACHE_HOME/jld/projects/<key>/short-ids.json`)
+written by `recall` (and when `context` opens a full reference). A short ID names the digest
+of a full reference at one snapshot, so it is
+deliberately scoped: `project forget` deletes the ledger and revokes it, a refresh that moves
+the snapshot makes older short IDs *stale* (use `jld recall` again, or the full reference),
+colliding prefixes are rejected as *ambiguous* with longer candidates, and resolution verifies
+the same event before opening context — never silently a different turn.
 
 ### Guarantees
 
@@ -94,7 +115,7 @@ source, unapproved project in a noninteractive run — with the copyable `jld pr
 | **Approval before reading.** | Discovery looks only at paths and metadata (both tools keep sessions under a directory named after the project path). The prompt lists every candidate with its file count and size, the storage location and free space. Noninteractive runs fail with the copyable command; `--yes` approves explicitly. Declining creates no index. |
 | **Only visible text is copied.** | Each line goes through a format preset ([`jld-sessions`](#the-two-new-crates)) that keeps user/assistant text, tool names and outcomes. Hidden reasoning, image data, attached documents, tool *inputs*, and bookkeeping entries are dropped before anything is written. Tool *output* is kept only with `--include-tool-output SOURCE`, in a separate field ranked below conversation. Verified against the staging files and every stored record. |
 | **Scope is strict.** | A record is indexed only if its working directory (Claude Code: every entry; pi: the session header) lies inside the canonical project root. Paths in transcripts are data: compared lexically, never followed. Symlinks in a source directory are listed as skipped, never read. A project with the same directory name, a sub-agent thread (`isSidechain`), a foreign turn inside a file, or an entry without a working directory never appears — in results or in `context`. |
-| **References are honest.** | `jldref1.…` encodes project, record ID, snapshot, source, line, session and event ID. `context` resolves the record and verifies it is still that event. After compaction or appends it is *current* or *same event*; after the source was replaced it is *expired*, and a same-ID event elsewhere is offered as a candidate — never substituted. |
+| **References are honest.** | `jldref1.…` encodes project, record ID, snapshot, source, line, session and event ID. `context` resolves the record and verifies it is still that event. After compaction or appends it is *current* or *same event*; after the source was replaced it is *expired*, and a same-ID event elsewhere is offered as a candidate — never substituted. Short `@…` IDs are snapshot-scoped aliases: ambiguous prefixes, stale snapshots and forgotten projects are rejected with an actionable message, never rebound to another turn. |
 | **Freshness is explicit.** | Every `recall` checks sources first (stat, then a 64 KiB tail digest, then only the new bytes). A completed turn appears on the next recall; a half-written line is a *pending tail* until complete; deleted sessions disappear; an unavailable source root is an error (exit 4) and old results are never presented as current — `--last-snapshot` is the explicit way to read them, labelled *stale*. |
 | **Disk stays bounded.** | `--budget SIZE` is a hard limit on the project's cache directory. Staging happens in `.tmp` files and appends; if the projection would cross the budget everything is rolled back and the previous snapshot keeps working. |
 | **Forgetting is complete.** | `project forget` removes the approval and the whole cache directory (staging, index, payload, obsolete generations) and reports anything still held by open readers. Source files are byte-identical afterwards; a later recall requires renewed approval. |
@@ -107,7 +128,7 @@ source, unapproved project in a noninteractive run — with the copyable `jld pr
 
 | Status (`--json`) | Meaning | Suggested next action |
 | --- | --- | --- |
-| `ok` | Matches from fresh sources. | `jld context <ref> --before 2 --after 4` |
+| `ok` | Matches from fresh sources. | `jld context @…` per result (full reference in JSON) |
 | `partial_coverage` | Results, but a source is no longer understood, holds pending tails, or was left out because it cannot support a filter. | Shown as notices. |
 | `stale` | `--last-snapshot`: answered without checking sources. | Run without `--last-snapshot`. |
 | `no_matches` | Nothing matched (the index has messages). | Widen the window, drop a filter, or try other words. |
@@ -129,9 +150,11 @@ crates/jld-recall     the product layer
   discover     candidates by path and metadata only
   stage        crash-safe normalization of changed files into staging/<source>/<relpath>.jsonl
   refresh      one freshness pass: stage → budget check → commit → engine update → coverage
-  recall       filters, adaptive top-K, grouping by session, excerpts, statuses, text/JSON
+  recall       filters, adaptive top-K, bounded evidence rerank, grouping, excerpts,
+               nearby context, statuses, text/JSON
   context      strict reference resolution, the window over turns, branch labels
   reference    jldref1.… encoding
+  short        @… snapshot-scoped IDs, per-project ledger, ambiguity/staleness checks
 ```
 
 **Staging in front of the engine.** A project's sources live in several directories outside the
@@ -162,10 +185,22 @@ role, kind, tool, outcome, source, project, entry and event id; `time_ms` and `l
 integers (and `time_ms` as a datetime).
 
 **Ranking.** BM25 from the engine, so conversation text outranks tool names and tool output.
-Sessions are ranked by their best matching event; ties break on time (newest first) then
-session id — the same snapshot always yields the same order. Fetching is adaptive: if the
-top-K is dominated by one noisy session (100 retries, say), K grows up to the engine's limit
-so the four other sessions still surface.
+Sessions are then reranked by a bounded pass (up to 32 candidate sessions, 24 matching events
+and 400 events per session) over distinct matching turns and nearby evidence. The raw
+best-event BM25 score is compressed into a bounded lexical prior so corpus-statistics scale
+does not drown evidence; a successful tool result followed by an assistant turn and a later
+user confirmation adds the strongest boost, a successful result with only a follow-up
+assistant turn is weaker, and a successful tool result alone is only a small hint (it cannot
+establish that the user's problem was solved). A non-matching assistant explanation adds a
+little; distinct matching turns add a little, while duplicate matching text, repeated errors
+and repeated retries are discounted. The chosen best event is the latest matching turn at or
+before a confirmation when one exists, so default `context` opens on the outcome. Non-matching
+nearby turns are shown separately (`Nearby` in text, `nearby` in JSON) and are never counted
+as query matches. JSON reports keep the full `reference` and add `short_id` on hits, plus
+`rank_score` and `nearby` on sessions. Ties break on time (newest first) then session id — the
+same snapshot always yields the same order. Explicit `--sort newest|oldest` and `--ungrouped` retain their own
+ordering. Fetching is adaptive: if the top-K is dominated by one noisy session (100 retries,
+say), K grows up to the engine's limit so the four other sessions still surface.
 
 **Context.** The session's events are loaded in file order (one source file is one session)
 and grouped into turns (one source entry each). The turns *before* the hit are its ancestors
@@ -241,10 +276,10 @@ directory with an explicit format is created on write.
 | Command / flag | What it does |
 | --- | --- |
 | `jld convert --source DIR --dest DIR [SESSION]` | Infer schemas/layouts, find the session and copy the adapted conversation into `DIR`. `--from-dir`/`--to-dir` are aliases. |
-| `--from FORMAT`, `--to FORMAT` | Force a known source/target format (`codex`, `claude-code`, `pi`) instead of inferring it. With no directories, defaults remain Codex → Claude Code. |
+| `--from FORMAT`, `--to FORMAT` | Force a known source/target format (`codex`, `claude-code`, `pi`) instead of inferring it. With no directories, defaults use the standard directories of those formats (and Codex → Claude Code when omitted). Same flags on `jld migrate`. |
 | `--project DIR` | Filter source sessions by working directory and use it as fallback `cwd`. |
 | `--latest` | Choose the newest matching session instead of requiring a clear best match. |
-| `--list` | Print matching source sessions (id, date, title, cwd, path) without converting; `--json` prints an array. |
+| `--list` | Print matching source sessions (id, date, title, cwd, path) without converting; `--json` prints an array; `--with-search-text` adds normalized visible text for local filtering (used by the TUI). |
 | `--session-id UUID` | Target session id (default: fresh UUID). |
 | `--out DIR` | Legacy alias for `--dest`; assumes `claude-code` when `--to` is omitted. |
 | `--stdout` | Emit converted JSONL on stdout (summary on stderr); no file is written. |
@@ -294,32 +329,112 @@ adaptation, listing/dry-run/stdout/out-dir/force, and destination inference erro
 (Node 24+, runs directly with `node app.ts` or compiles natively with `npm run build`):
 
 ```sh
-cargo build --release
-cd tui && npm install
+cargo build --release -p jld-cli
+cd tui && npm ci && npm run build
 ./jld-tui
 ```
 
-The app has two screens:
+It is a keyboard-first **session picker and read-only conversation inspector** for configured
+source catalogs (not the project-approved `jld recall` view):
 
-1. **Sources** — configured session directories plus `<all sessions>`. On first run existing
-   standard directories (`~/.claude/projects`, `~/.pi/agent/sessions`, `~/.codex/sessions`) are
-   listed; `ctrl+a`/`a` adds a directory (validated and named automatically), `ctrl+x`/`x`
-   removes the selected source after confirmation (files untouched), `enter` opens it, `f1`
-   help. Sources and destination persist in `~/.config/jld-tui/sources.json` (respecting
-   `$XDG_CONFIG_HOME` and `$JLD_TUI_CONFIG`).
-2. **Sessions** — when opened from a source, typing searches only that directory; when opened
-   from `<all sessions>`, it queries every source via `jld convert --source DIR --list --json`
-   and merges results. `esc` returns to sources; `ctrl+r` renames the title (Claude Code
-   `ai-title`, pi `session_info`, Codex `session_index.jsonl`, generic title/name fields),
-   `ctrl+o` edits the raw transcript in `$VISUAL`/`$EDITOR` (terminal restored and app
-   restarted), `ctrl+g` moves/converts via `jld convert`, `ctrl+t` sets the destination,
-   `ctrl+l` refreshes, `ctrl+y` copies the path, `f1` opens contextual help. A preview pane
-   shows metadata and recent turns.
+- **Default screen** — one selection, one active query, one visible scope. Header: `JLD`,
+  view, filtered/available counts and scope (`All sources`, `Here · name`, or a source name),
+  plus a quiet `Refreshing…` or explicit `partial` indicator when relevant. Rows show title
+  first (falling back to the first visible prompt, then “Untitled session”) and metadata second
+  (local time · agent · colleague-safe directory basename with shortest distinguishing parent
+  suffix on collisions · visible message count/branch only when known). Empty search groups by
+  local calendar day (Today, Yesterday, unambiguous date, unknown last) with deterministic
+  source/path tie-breaks; search preserves backend order with inline dates when results cross
+  days. Headers are not focusable; selected row and metadata scroll together.
+- **Search & summary** — the query input is focused at launch; placeholder is
+  `Search titles and messages…` only when empty; long queries keep the caret visible. Phrase,
+  `-exclusion` and AND semantics match the catalog search; positive terms get bold + underline
+  in titles and excerpts and excluded terms are never highlighted. Empty query shows first
+  prompt and last reply; search prioritises the matching excerpt then neighbouring/first/last
+  turns, deduplicated and speaker-labelled, marks title-only/metadata-only matches honestly and
+  states when terms span turns.
+- **Responsive layout** — 120+ columns and 24+ rows: list left (~46%, min 48 columns) and
+  conversation right (~54%) opened at the match/first prompt, search below the list. 80–119
+  columns and 20+ rows: stacked list, search, up to three summary lines; 80×24 fits at least
+  four two-line same-day rows plus query/summary/footer. 50–79 columns or 12–19 rows: compact
+  list (time · agent metadata, one-line rows when tight, one summary line). Under 50 columns
+  or 12 rows: minimal picker (input, one-line selection, Enter/F1/F4 Sources, no summary).
+  Under 32×8: resize hint and `Ctrl+C` quit. Resizing preserves query, scope, selection and the
+  inspected turn anchored by identity.
+- **Inspect** — read-only conversation, full-screen on narrow screens and focused beside the
+  list on wide screens. Header shows title, source and `Match N of M` (or title-only/no-message
+  match). `↑↓/PageUp/PageDown/Home/End` scroll; `n/N` move between matching turns; `i` toggles
+  metadata (path, ID, model, timestamps, source); `Ctrl+G` opens migration; `F1` contextual help;
+  `Esc` restores the picker with the same selection and scroll position. The raw editor is never
+  invoked by Inspect.
+- **Scopes and sources** — `Tab`/`Shift+Tab` toggle the `Here` directory filter: sessions whose
+  normalized `cwd` equals the startup working directory across the selected source(s); missing
+  or unknown directories are excluded, source selection and query are preserved, and the toggle
+  is hidden when no session matches. Here is a browsing filter, never an authorization boundary.
+  `F4` opens the Sources drawer with All, names,
+  directories and counts (arrows browse, Enter applies, Esc cancels). `F2` adds a source,
+  `F3` removes a specific source after confirmation (on All it opens the drawer to choose);
+  transcripts are never deleted. Sources and destination persist in
+  `~/.config/jld-tui/sources.json` (respecting `$XDG_CONFIG_HOME` and `$JLD_TUI_CONFIG`); first
+  run seeds existing standard directories.
+- **Other actions** — `Ctrl+R` rename (format-aware), `Ctrl+O`/`Ctrl+E` raw transcript editor,
+  `Ctrl+T` custom destination, `Ctrl+Y` copy path, `Ctrl+L` rebuild catalog, `F1` contextual
+  scrollable help (same action definitions as the footer, including changed bindings and quit),
+  `Esc` closes topmost overlay → exits Inspect → clears query/dismisses error → quits, `Ctrl+C`
+  quits cleanly. Single-letter actions and plain `q` quit are retired; `Ctrl+M` is not migrate.
+  `Ctrl+G` shows session, target agent and destination and requires a confirmation step before
+  copying to Claude Code, pi, Codex or the custom directory; source files are never modified.
+- **MCP stdio** — standalone `jld-mcp` (entry `tui/mcp/mcp-app.ts`; `node mcp/mcp-app.ts` from source)
+  serves newline-delimited JSON-RPC 2.0 MCP on stdin/stdout without opening the TUI, sharing
+  sources/config, catalog cache, query semantics, privacy-filtered reader and mutations with
+  `jld-tui` (implemented in `mcp/server.ts`, reusing `tui/src` catalog/config/query modules; guide
+  `mcp/README.md`).
+  `jld-tui mcp` is not a subcommand and exits with a pointer to `jld-mcp`. Prompts:
+  `find-session`, `recall-context`, `compare-sessions`, `migrate-session`, `catalog-health`
+  (argument-validated templates that embed the matching resource and shared ground rules).
+  Resources: `jld://sources`, template `jld://catalog{?query,source,here,cwd,limit,offset}` and
+  `jld://session/{+path}/visible{?query,include_metadata,turn_offset,turn_limit}` (no raw
+  resource; unknown URIs/prompts return `-32002`, subscriptions unsupported). Supports
+  protocol versions 2025-06-18/2025-03-26/2024-11-05, `initialize`, `ping`, `tools/list`,
+  `tools/call`, `notifications/cancelled` and structured + text results. Tools: `sources_list`,
+  `sessions_search`, `sessions_inspect`, `sessions_path`, `sessions_rename`, `sessions_migrate`
+  (`confirm`/`dry_run`), `sessions_raw_read`/`sessions_raw_write` (explicit `Ctrl+O` raw escape
+  hatches with hidden-content warning; no shell/editor spawned), `sources_add`, `sources_remove`
+  (`confirm`; files untouched), `destination_set` and `catalog_refresh`. Paths/IDs are validated
+  against configured catalogs; raw writes are atomic and cache-invalidating; cancellation stops
+  in-flight reads. `Here`/source selection are browsing filters, never a project authorization
+  boundary, and this remains distinct from project-approved `jld recall`.
+- **Catalog cache and reader** — the catalog is built once per source with
+  `jld convert --source DIR --list --json --with-search-text` and cached in memory plus
+  `~/.cache/jld-tui/catalog.json` (`$XDG_CACHE_HOME` / `$JLD_TUI_CACHE`, mode 0600). Warm cache
+  renders immediately with a quiet `Refreshing…`; partial failures and failed background
+  refreshes keep cached results usable with a persistent
+  `Stale: <source>: <error> (Ctrl+L retry)` warning that clears only on recovery or removal;
+  hard failures show an error state; out-of-order list/read responses are ignored by generation.
+  The reader streams only the selected file asynchronously in 64 KiB chunks with a bounded LRU
+  cache invalidated by mtime/size and source removal; small files keep all visible turns (up to
+  4000 / 2 MiB), larger files scan the whole file and retain per-positive-clause evidence
+  windows plus edges while labelling partial coverage in both summary and Inspect with accurate
+  totals; lines up to 2 MiB parse across chunks and larger records are skipped to the next
+  newline as unsupported size distinct from malformed JSON; obsolete reads are cancelled;
+  malformed lines are skipped and reported. Hidden reasoning,
+  system/developer messages, raw tool arguments/results, images, attachments and injected
+  wrappers never appear in reader or summary output; tool calls collapse to names. Unsupported
+  schemas and missing files have explicit fallbacks. Search never spawns a CLI process per
+  keystroke.
 
 `jld` discovery validates candidates with `jld convert --help` and skips stale binaries that
 predate `convert`; it searches `--jld`, `$JLD_BIN`, the app/repo `target/{release,debug}/jld`
-and `PATH`. Tests cover config persistence, backend renames/preview/CLI bridge, all TUI screens
-and dialogs through `createTestApp` (`cd tui && npm test`, 18 tests), plus `npm run check`.
+and `PATH`. `--source DIR` is repeatable so a disposable demo can be launched without editing
+the config. Tests cover config, backend, query helpers, MCP stdio (fake and real catalog integration),
+launcher help and `createTestApp` UI outcomes across 48×10–130×32 (`cd tui && npm test`;
+`npm run check`; `npm run build`). Timings
+and deterministic captures live in `bench-results/tui-picker-captures.md`; the measurement and
+capture scripts are `tui/scripts/measure.ts` and `tui/scripts/capture.ts`.
+
+On the CLI, `jld migrate` is a convenience alias for `jld convert`:
+`jld migrate --from codex --to claude-code "query"`, `jld migrate --from claude-code --to pi "query"`,
+`jld migrate --from pi --to codex "query"`, with optional `--source`/`--dest` overrides.
 
 ## Contents
 
@@ -2178,6 +2293,8 @@ crates/jld-recall/         session product layer: store, discover, stage, refres
 crates/jld-cli/            the binary; examples/bench.rs; tests: cli, crash, crash_stress, metadata, negation, sessions
 tools/corpus/              jld-gen, jld-ref; tests/differential.rs (the oracle comparison)
 fuzz/                      cargo-fuzz workspace (own Cargo.lock), targets, seeds, README
+tui/                       terminal session picker (TypeScript, vercel-labs/tui): app.ts, src/, test/, scripts/
+mcp/                       jld-mcp MCP stdio server, its own package: mcp-app.ts, server.ts, mcp.test.ts, README.md
 docs/COOKBOOK.md           14 task-oriented recipes with verified fixtures (scripts/cookbook_fixtures.py)
 docs/DOCUMENTATION.md      this document
 docs/briefs/*.md           the implementation briefs (A–J) the code was built from

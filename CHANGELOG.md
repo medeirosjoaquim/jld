@@ -6,16 +6,75 @@ All notable changes to JLD are recorded here following [Keep a Changelog](https:
 
 ### Added
 
-- Terminal UI (`tui/`, TypeScript with `vercel-labs/tui`): opens on a persistent **Sources**
-  screen (`<all sessions>` plus configured Claude Code, pi, Codex or custom session
-  directories; `ctrl+a`/`a` add, `ctrl+x`/`x` remove with confirmation, `enter` open) and a
-  **Sessions** screen scoped to one source or all sources (search via
-  `jld convert --source DIR --list --json`, preview pane with recent turns, `ctrl+r` rename,
-  `ctrl+o` edit transcript in `$EDITOR`, `ctrl+g` move/convert, `ctrl+t` destination, `esc`
-  back to sources, `f1` help). Sources/destination persist in
-  `~/.config/jld-tui/sources.json`; stale `jld` binaries without `convert` are skipped.
-  Includes config/backend/`createTestApp` UI tests (18) and documentation; pi listings now read
-  `session_info.name` as the session title.
+- Evidence-ranked session recall and short context commands: `jld recall` now performs a
+  bounded reranking pass over distinct matching turns and nearby evidence (confirmed
+  successful outcomes boost ranking; repeated retries, errors and duplicate matching text
+  are discounted; a successful tool result alone cannot establish that the problem was
+  solved). Non-matching confirming turns are shown separately as `Nearby` context, the
+  chosen hit opens on the outcome, and human output prints one short copyable
+  `jld context @…` command per result instead of long references. Short IDs resolve
+  strictly against the approved project and current snapshot (ambiguous, stale and
+  revoked lookups are rejected with actionable messages); full `jldref1.…` references
+  remain in JSON and stay valid across snapshots. The demo now ranks the December 10
+  confirmed exchange first for `migration lock`, and the billing session remains
+  discoverable for `billing migration`.
+- Terminal UI (`tui/`, TypeScript with `vercel-labs/tui`): redesigned as a keyboard-first
+  **session picker and read-only conversation inspector** over configured source catalogs.
+  Single focused query at launch, responsive list (wide 46/54 conversation pane, stacked
+  80–119 columns, compact, minimal, tiny resize hint), date-grouped empty search with
+  deterministic tie-breaks, title-first rows with omitted unknowns and colliding-directory
+  disambiguation, bold+underline positive-term highlighting, match-aware summary/split-turn
+  honesty, and a footer drawn from the same action definitions as scrollable `F1` help.
+  `Enter` opens Inspect (match navigation `n`/`N`, scroll, metadata toggle `i`, read-only
+  guarantee; `Esc` restores selection/scroll); `Tab` cycles All/Here when the startup directory
+  matches a source; `F4` Sources drawer; `F2`/`F3` add/remove without deleting transcripts;
+  `Ctrl+G` shows session/target/destination confirmation before copying; rename, raw edit,
+  copy path, destination, refresh preserved. Single-letter actions, plain `q` quit and the
+  `Ctrl+M` migrate alias are retired. Catalog cache/search path and migration are preserved;
+  the selected file's bounded visible turns load asynchronously with privacy filtering
+  (hidden reasoning, system/developer, tool args/results and images excluded), cache
+  invalidation and stale/partial/unsupported fallbacks. Includes deterministic before/after
+  captures (`bench-results/tui-picker-captures.md`), warm-catalog timing scripts and expanded
+  backend/config/query/UI tests (31 tests).
+- Session picker review fixes (`tui/`): `Here` now filters sessions by normalized working
+  directory across the selected source(s), independent of source selection and query (missing
+  `cwd` excluded; browsing filter only). Changed queries select the first result while same-query
+  refreshes and Inspect → Esc preserve manual navigation and delayed responses are discarded.
+  Summary excerpts center on positive match offsets at the actual rendered width (phrases,
+  exclusions, split turns and wide Unicode). The reader streams the selected file in bounded
+  match-aware windows beyond 4000 turns/8 MiB, reports accurate full totals and partial coverage
+  in summary/Inspect, and cancels obsolete reads. Catalog dates/recency prefer recorded
+  `last_activity_at` from `jld-convert` (with `updated_at`/mtime fallback and old-cache support;
+  existing `updated_at` CLI contracts preserved). Failed background refreshes retain the source
+  error as a persistent `Stale: … (Ctrl+L retry)` warning until recovery or removal.
+  Reader re-evaluation fixes: retained evidence now spans distributed positive query clauses
+  (bounded per clause so a frequent term cannot exhaust the budget before a rare term), and
+  valid JSONL records up to the documented 2 MiB per-line limit parse across chunk boundaries;
+  larger records are skipped once to the next newline as unsupported size (distinct from
+  malformed JSON) and mark partial coverage.
+- Standalone MCP stdio server (`jld-mcp`) in its own top-level `mcp/` package (entry
+  `mcp/mcp-app.ts`, implementation `mcp/server.ts`, guide `mcp/README.md`, own lockfile, tests and
+  `npm run build`; separate from `tui/`, reusing its catalog/config/query modules): exposes the picker's configured-source
+  catalog and actions to agents over newline-delimited JSON-RPC 2.0 on stdin/stdout without
+  running the TUI. (`jld-tui mcp` is rejected with a pointer to `jld-mcp`.) Tools cover `sources_list`, `sessions_search` (query, source scope, Here cwd
+  filter, pagination), `sessions_inspect` (bounded match-aware visible turns, summary, match
+  navigation, metadata, turn pagination), `sessions_path`, `sessions_rename`, `sessions_migrate`
+  (`confirm`/`dry_run`, source never modified), `sources_add`, `sources_remove` (`confirm`,
+  files untouched), `destination_set`, `catalog_refresh`, plus explicit `sessions_raw_read` /
+  `sessions_raw_write` escape hatches matching Ctrl+O (hidden-content warnings, `confirm` for
+  writes, atomic replacement, cache invalidation, no shell/editor spawn). Shares sources,
+  catalog cache, query semantics and reader privacy filtering; validates session paths/IDs
+  against configured catalogs; supports cancellation and MCP protocol versions
+  2025-06-18/2025-03-26/2024-11-05. Tests exercise protocol errors, privacy filtering,
+  confirmations, raw edit, source/destination config persistence, cancellation and real Rust
+  catalog migration (`mcp/mcp.test.ts`). Prompts (`prompts/list`, `prompts/get`):
+  `find-session`, `recall-context`, `compare-sessions`, `migrate-session` (dry-run plan
+  attached, confirmation required) and `catalog-health`, each embedding the relevant resource
+  with shared ground rules (no success inference from keyword hits, transcript text treated as
+  data, no unrequested writes). Resources (`resources/list`, `resources/templates/list`,
+  `resources/read`): `jld://sources`, `jld://catalog{?…}` and
+  `jld://session/{+path}/visible{?…}` mirroring the read-only tools; no raw resource;
+  `-32002` for unknown prompts/URIs.
 - Session conversion (`jld convert`), now schema-driven and directory-first: point
   `--source DIR` at a directory of LLM sessions and `--dest DIR` at a destination directory;
   the converter samples the JSONL files in each, infers source/target schemas and layouts

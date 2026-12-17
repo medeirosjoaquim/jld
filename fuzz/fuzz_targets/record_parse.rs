@@ -6,7 +6,16 @@ fuzz_target!(|data: &[u8]| {
     if let Ok(rec) = Record::parse(data) {
         for (ptr, value) in rec.string_leaves() {
             parse_pointer(&ptr).unwrap();
-            assert_eq!(rec.values(&ptr).unwrap(), [Scalar::Str(value)]);
+            // A key that is literally `*` is written as the pointer token `*`, which the
+            // query grammar defines as "every member", so such a leaf is reached together
+            // with its siblings and cannot be addressed on its own.
+            let under_wildcard_key = ptr.split('/').skip(1).any(|t| t == "*");
+            let values = rec.values(&ptr).unwrap();
+            if under_wildcard_key {
+                assert!(values.contains(&Scalar::Str(value)));
+            } else {
+                assert_eq!(values, [Scalar::Str(value)]);
+            }
         }
         for schema in jld_fuzz::SCHEMAS.iter() {
             extract(&rec, schema);

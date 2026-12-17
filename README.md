@@ -25,26 +25,52 @@ session, with the exchange around each match one command away.
 ```sh
 $ cd ~/work/shop
 $ jld recall "migration lock"                 # first run: shows what it found and asks to index
-Project   ~/work/shop
-2 matching sessions · checked just now · 1 malformed line skipped
-1  Dec 10 · pi · 3 matches · sessions/2026-12-10T09-30-00-000Z_s3.jsonl:2
-   You        The migration lock timed out again on the December migration. What finally fixed this last week?
-   Open       jld context jldref1.eyJ2Ijox… --before 2 --after 4
-2  Dec  3 · pi · 5 matches · sessions/2026-12-03T09-00-00-000Z_s1.jsonl:4
+Project   shop (~/work/shop)
+4 matching sessions · checked just now
+Note      1 malformed line(s) were skipped
+1  Dec 10 09:36 · pi · 3 matches · sessions/2026-12-10T09-30-00-000Z_s3.jsonl:6
+   Assistant  Migration completed in 4 minutes with the chunked backfill and no lock timeout. I'll make --chunk-size the default.
+   Nearby     Tool bash → ok
+   Nearby     You Great, ship it.
+   Open       jld context @34f274
+2  Dec 11 14:00 · pi · 2 matches · sessions/2026-12-11T14-00-00-000Z_s5.jsonl:2
+   You        Also check the billing migration lock settings.
+   Open       jld context @4d1642
+3  Dec  5 22:00 · claude-code · 2 matches · claude-code/s4.jsonl:2
+   You        The migration lock timed out last night on the shop database. Can you fix it?
+   Nearby     Tool Bash → error
+   Open       jld context @a55149
+4  Dec  3 09:01 · pi · 5 matches · sessions/2026-12-03T09-00-00-000Z_s1.jsonl:4
    Assistant  I'll run the migration in smaller chunks so no batch holds the lock for the whole run.
-   Open       jld context jldref1.eyJ2Ijox… --before 2 --after 4
+   Nearby     Assistant Running bin/migrate --all now.
+   Nearby     Tool bash → error
+   Nearby     You Run the December migration for the shop database.
+   Open       jld context @bceae5
 
-$ jld context jldref1.eyJ2Ijox… --before 2 --after 4     # who said what, in order, around the hit
-      4  Dec 10 09:32  Assistant      I'll run the migration in smaller chunks so no batch holds the lock for the whole run.
-      5  Dec 10 09:36  Tool bash →    ✓ ok
->     6  Dec 10 09:36  Assistant      Migration completed in 4 minutes with the chunked backfill and no lock timeout.
-      7  Dec 10 09:37  You            Great, ship it.
+$ jld context @34f274                            # who said what, in order, around the hit
+Project   shop (~/work/shop)
+Record    pi · line 6 · session s3
+File      sessions/2026-12-10T09-30-00-000Z_s3.jsonl
+Snapshot  1 · reference is current · sources not checked (last snapshot)
+Session   s3 · 7 of 7 events · parent links recorded
+Window    before: parent links · after: parent links
+      4  Dec 10 09:32 UTC Assistant      I'll run the migration in smaller chunks so no batch holds the lock for the whole run.
+              4                tool call → call
+      5  Dec 10 09:36 UTC Tool bash →    ✓ ok
+>     6  Dec 10 09:36 UTC Assistant      Migration completed in 4 minutes with the chunked backfill and no lock timeout. I'll make --chunk-size the default.
+      7  Dec 10 09:37 UTC You            Great, ship it.
+Reference @34f274
+Expand    jld context @34f274 --before 4 --after 4
 
 $ jld recall 'migration -rollback' --role user --since 30d   # narrow: phrases, exclusions, role, time …
 $ jld recall --tool bash --failed --since 7d                 # … tool, failures
 $ jld project show                                           # coverage, exclusions, disk, freshness
 $ jld project forget                                         # revoke and delete every local copy
 ```
+
+Short `@…` commands resolve against the approved project and its current snapshot; ambiguous,
+stale or forgotten IDs are rejected with an actionable message and never opened as another
+turn. Full `jldref1.…` references stay available in `--json` and remain valid across snapshots.
 
 Every recall checks the sources first, so a turn appended a moment ago is already there
 (`--last-snapshot` skips the check for slow or offline sources and says so). Scope is strict:
@@ -121,27 +147,52 @@ More: [docs](docs/DOCUMENTATION.md#session-conversion-schema-driven-directory-ad
 
 ## Terminal app: `tui/`
 
-A terminal UI built on [`vercel-labs/tui`](https://github.com/vercel-labs/tui) wraps session
-search, source management, renaming, raw editing and conversion:
+A keyboard-first session picker and read-only conversation inspector built on
+[`vercel-labs/tui`](https://github.com/vercel-labs/tui):
 
 ```sh
-cargo build --release
-cd tui && npm install
+cargo build --release -p jld-cli
+cd tui && npm ci && npm run build
 ./jld-tui
 ```
 
-The first screen lists your **sources** (`claude`, `pi`, `codex` and anything you add) plus
-`<all sessions>`; `ctrl+a`/`a` adds a source directory, `ctrl+x`/`x` removes the selected source
-with a confirmation (files are untouched), and `enter` opens the selected scope. On the sessions
-screen, typing searches only the selected source, or every source when you opened
-`<all sessions>`. `esc` returns to sources. `ctrl+r` renames, `ctrl+o` edits the transcript in
-`$EDITOR`, `ctrl+g` moves/converts to the destination directory, `ctrl+t` changes the destination,
-`ctrl+y` copies the path and `f1` shows contextual help. The preview pane shows metadata and
-recent turns.
+Type a fragment immediately — `migration lock`, for example — then press `Enter` to open
+**Inspect** at the matching turn and read the surrounding exchange. `Esc` returns to the same
+selection and scroll position; an empty query plus `Esc` quits (or `Ctrl+C` anywhere). No
+permanent sidebar: the list shows titles first, metadata second (local time · agent · directory
+basename · visible message count when known), date-grouped on empty search, with search,
+match-aware summary and a fitted footer below. At 120+ columns a conversation pane sits beside
+the list (46/54, minimum 48 columns for the list); 80–119 columns stack the list and summary;
+narrower terminals collapse metadata and hide the summary; tiny terminals show a resize hint.
 
-Sources and destination persist in `~/.config/jld-tui/sources.json` (honoring
-`$XDG_CONFIG_HOME` / `$JLD_TUI_CONFIG`); on first run existing standard session directories
-appear automatically. See [`tui/README.md`](tui/README.md).
+`Tab` toggles the `Here` directory filter (sessions whose normalized working directory matches the startup directory, across selected sources; independent of the source selection), `F4` opens
+the Sources drawer (names, directories, counts), `F2` adds a source and `F3` removes one after
+confirmation (files are never touched). `Ctrl+G` opens a copy-to-another-agent confirmation
+showing session, target and destination before writing; `Ctrl+R` renames, `Ctrl+O` edits the raw
+transcript, `Ctrl+T` sets the custom destination, `Ctrl+Y` copies the path, `Ctrl+L` refreshes
+and `F1` opens scrollable contextual help. Single-letter actions and plain `q` quit are retired;
+`Ctrl+M` is not migrate. The full-screen/key contract, responsive rules, privacy boundary and
+demo sequence are in [`tui/README.md`](tui/README.md).
+
+The app browses only **configured source catalogs** (`<all sessions>` means those directories)
+through the cached `jld convert --source DIR --list --json --with-search-text` scan
+(`~/.cache/jld-tui/catalog.json`); it is separate from project-approved `jld recall`. Dates and
+recency prefer recorded conversation activity over file modification time (falling back when
+needed), changed queries select the first result, and failed background refreshes keep cached
+results usable with a persistent `Stale: source: error (Ctrl+L retry)` warning until recovery or
+removal. The reader streams only the selected file asynchronously in bounded match-aware windows
+and never shows hidden reasoning, system/developer text, raw tool arguments/results, images or
+attachments; large transcripts label partial coverage in both summary and Inspect. Catalog and
+destination settings persist in `~/.config/jld-tui/sources.json`. The same catalog and actions
+are available to agents over MCP stdio with the standalone `jld-mcp` binary
+(own top-level `mcp/` package, separate from `tui/`; tools, five task prompts such as `find-session` and
+`recall-context`, and `jld://sources`, `jld://catalog` and `jld://session/…/visible`
+resources; `initialize`, `tools/list`,
+`tools/call`, cancellation): read-only search/inspect/path/source listing plus explicit
+format-aware rename, confirmed migration, source management, destination, refresh and raw
+transcript escape hatches, sharing the same scopes, reader bounds and config. See
+[`mcp/README.md`](mcp/README.md) and [`tui/README.md`](tui/README.md)
+and the [before/after captures](bench-results/tui-picker-captures.md).
 
 ## Results — JLD.SPEC.MD §6 gates
 

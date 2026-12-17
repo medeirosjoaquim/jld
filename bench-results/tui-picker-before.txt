@@ -1,0 +1,154 @@
+
+===== 48x10 =====
+ JLD sessions scope <all sessions> · 2 source…
+ Sources          Search sessions in 3 sessions
+ <all sessions>   Format       Updated
+ pi               pi           2026-12-16 09:36
+ claude           pi           2026-12-16 08:40
+                  pi           2026-12-14 17:12
+
+
+ tab focus  ↑↓ select  ctrl+r rename  ctrl+o e…
+ select a source in the sidebar, then type in th
+
+===== 64x16 =====
+ JLD sessions scope <all sessions> · 2 sources  →  dest /tmp/…
+ Sources          Search sessions in <all session    3 sessions
+ <all sessions>   Format      Title            Updated
+ pi               pi          Recover migrati… 2026-12-16 09:36
+ claude           pi          Investigate bil… 2026-12-16 08:40
+                  pi          Retry the datab… 2026-12-14 17:12
+
+
+
+                  ─────────────────────────────────────────────
+                  Title    Recover migration after timeout
+                  Format   pi · Source pi · Id migration
+                  Project  /work/shop
+                  Model    zai / glm-5 · Updated 2026-12-16 0…
+ tab focus  ↑↓ select  ctrl+r rename  ctrl+o edit  ctrl+g migr…
+ select a source in the sidebar, then type in the search field ·
+
+===== 80x24 =====
+ JLD sessions scope <all sessions> · 2 sources  →  dest /tmp/out
+ Sources           Search sessions in <all sessions>  (title, pro    3 sessions
+ <all sessions>    Format      Title                           Updated
+ pi                pi          Recover migration after timeout 2026-12-16 09:36
+ claude            pi          Investigate billing migration … 2026-12-16 08:40
+                   pi          Retry the database backfill     2026-12-14 17:12
+
+
+
+
+
+
+
+
+
+
+                   ────────────────────────────────────────────────────────────
+                   Title    Recover migration after timeout
+                   Format   pi · Source pi · Id migration
+                   Project  /work/shop
+                   Model    zai / glm-5 · Updated 2026-12-16 09:36
+                   Path     /tmp/jld-demo/migration.jsonl
+ tab focus  ↑↓ select  ctrl+r rename  ctrl+o edit  ctrl+g migrate  ctrl+t dest…
+ select a source in the sidebar, then type in the search field · 2 sources confi
+
+===== 119x30 =====
+ JLD sessions scope <all sessions> · 2 sources  →  dest /tmp/out
+ Sources                   Search sessions in <all sessions>  (title, prompt, message text)                 3 sessions
+ <all sessions>            Format      Title                                   Project                Updated
+ pi                        pi          Recover migration after timeout         /work/shop             2026-12-16 09:36
+ claude                    pi          Investigate billing migration lock      /work/billing          2026-12-16 08:40
+                           pi          Retry the database backfill             /work/shop             2026-12-14 17:12
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                           ───────────────────────────────────────────────────────────────────────────────────────────
+                           Title    Recover migration after timeout
+                           Format   pi · Source pi · Id migration
+                           Project  /work/shop
+                           Model    zai / glm-5 · Updated 2026-12-16 09:36
+                           Path     /tmp/jld-demo/migration.jsonl
+                           Recent turns
+                           You: The migration lock timed out again. What finally fixed this last week?
+ tab focus  ↑↓ select  ctrl+r rename  ctrl+o edit  ctrl+g migrate  ctrl+t dest  F2 add  F3 remove  ctrl+y copy  f1 he…
+ select a source in the sidebar, then type in the search field · 2 sources configured
+
+===== 120x30 =====
+ JLD sessions scope <all sessions> · 2 sources  →  dest /tmp/out
+ Sources                   Search sessions in <all sessions>  (title, prompt, message text)                  3 sessions
+ <all sessions>            Format      Title                                   Project                 Updated
+ pi                        pi          Recover migration after timeout         /work/shop              2026-12-16 09:36
+ claude                    pi          Investigate billing migration lock      /work/billing           2026-12-16 08:40
+                           pi          Retry the database backfill             /work/shop              2026-12-14 17:12
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                           ────────────────────────────────────────────────────────────────────────────────────────────
+                           Title    Recover migration after timeout
+                           Format   pi · Source pi · Id migration
+                           Project  /work/shop
+                           Model    zai / glm-5 · Updated 2026-12-16 09:36
+                           Path     /tmp/jld-demo/migration.jsonl
+                           Recent turns
+                           You: The migration lock timed out again. What finally fixed this last week?
+ tab focus  ↑↓ select  ctrl+r rename  ctrl+o edit  ctrl+g migrate  ctrl+t dest  F2 add  F3 remove  ctrl+y copy  f1 hel…
+ select a source in the sidebar, then type in the search field · 2 sources configured
+
+===== 130x32 =====
+ JLD sessions scope <all sessions> · 2 sources  →  dest /tmp/out
+ Sources                      Search sessions in <all sessions>  (title, prompt, message text)                         3 sessions
+ <all sessions>               Format      Title                                         Project                  Updated
+ pi                           pi          Recover migration after timeout               /work/shop               2026-12-16 09:36
+ claude                       pi          Investigate billing migration lock            /work/billing            2026-12-16 08:40
+                              pi          Retry the database backfill                   /work/shop               2026-12-14 17:12
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                              ───────────────────────────────────────────────────────────────────────────────────────────────────
+                              Title    Recover migration after timeout
+                              Format   pi · Source pi · Id migration
+                              Project  /work/shop
+                              Model    zai / glm-5 · Updated 2026-12-16 09:36
+                              Path     /tmp/jld-demo/migration.jsonl
+                              Recent turns
+                              You: The migration lock timed out again. What finally fixed this last week?
+                              Assistant: Migration completed in 4 minutes with the chunked backfill and no lock timeout.
+ tab focus  ↑↓ select  ctrl+r rename  ctrl+o edit  ctrl+g migrate  ctrl+t dest  F2 add  F3 remove  ctrl+y copy  f1 help  ctrl+c …
+ select a source in the sidebar, then type in the search field · 2 sources configured
